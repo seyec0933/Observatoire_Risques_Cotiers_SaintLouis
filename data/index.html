@@ -1,23 +1,22 @@
 <!DOCTYPE html>
 <html lang="fr">
 
-<link rel="stylesheet" href="style.css">
-    <!-- Bibliothèque Leaflet -->
-<link rel="stylesheet"
-href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <head>
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Observatoire des risques côtiers - Saint-Louis</title>
 
     <meta name="description" content="Application WebMapping consacrée à l'observation de l'érosion côtière et des risques de submersion marine à la Langue de Barbarie, Saint-Louis, Sénégal.">
+
+    <!-- Feuille de style CSS -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Bibliothèque Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 
-<!-- Bibliothèque JavaScript Leaflet -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="script.js"></script>
-    <body>
+<body>
 
     <header>
         <h1>Observatoire des risques côtiers</h1>
@@ -40,9 +39,7 @@ href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
         <section>
             <h2>Carte interactive</h2>
 
-            <div id="map">
-                La carte interactive sera intégrée ici.
-            </div>
+            <div id="map"></div>
         </section>
 
     </main>
@@ -51,6 +48,12 @@ href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
         <p>Projet WebMapping – Université Amadou Mahtar Mbow</p>
         <p>Saint-Louis, Sénégal – 2026</p>
     </footer>
+
+    <!-- Bibliothèque JavaScript Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Notre code JavaScript -->
+    <script src="script.js"></script>
 
 </body>
 </html>
