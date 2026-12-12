@@ -1,5 +1,11 @@
+/* ==========================================
+   OBSERVATOIRE DES RISQUES COTIERS
+   LANGUE DE BARBARIE - SAINT-LOUIS
+========================================== */
+
+
 /* ==========================
-   STYLE GENERAL
+   1. STYLE GENERAL
 ========================== */
 
 * {
@@ -9,14 +15,15 @@
 }
 
 body {
-    font-family: Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     background-color: #f1f5f9;
     color: #263238;
     line-height: 1.6;
 }
 
+
 /* ==========================
-   EN-TETE
+   2. EN-TETE
 ========================== */
 
 header {
@@ -35,8 +42,9 @@ header p {
     font-size: 16px;
 }
 
+
 /* ==========================
-   CONTENU PRINCIPAL
+   3. CONTENU PRINCIPAL
 ========================== */
 
 main {
@@ -55,11 +63,18 @@ section {
 
 section h2 {
     color: #075985;
+    font-size: 22px;
     margin-bottom: 15px;
 }
 
+section p {
+    font-size: 16px;
+    text-align: justify;
+}
+
+
 /* ==========================
-   CARTE INTERACTIVE
+   4. CARTE INTERACTIVE LEAFLET
 ========================== */
 
 #map {
@@ -68,15 +83,51 @@ section h2 {
     background-color: #dbeafe;
     border: 2px solid #075985;
     border-radius: 8px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    color: #075985;
-    font-weight: bold;
+    margin-top: 15px;
+    z-index: 1;
 }
 
+
 /* ==========================
-   PIED DE PAGE
+   5. CONTROLE DES COUCHES
+========================== */
+
+.leaflet-control-layers {
+    border-radius: 8px !important;
+    font-size: 14px;
+}
+
+.leaflet-control-layers-expanded {
+    padding: 10px;
+}
+
+
+/* ==========================
+   6. FENETRES D'INFORMATION
+========================== */
+
+.leaflet-popup-content {
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.leaflet-popup-content b {
+    color: #075985;
+}
+
+
+/* ==========================
+   7. ECHELLE CARTOGRAPHIQUE
+========================== */
+
+.leaflet-control-scale {
+    font-size: 12px;
+}
+
+
+/* ==========================
+   8. PIED DE PAGE
 ========================== */
 
 footer {
@@ -87,21 +138,47 @@ footer {
     margin-top: 20px;
 }
 
+footer p {
+    font-size: 14px;
+}
+
+
 /* ==========================
-   ADAPTATION MOBILE
+   9. ADAPTATION MOBILE
 ========================== */
 
 @media (max-width: 768px) {
 
+    header {
+        padding: 25px 10px;
+    }
+
     header h1 {
         font-size: 23px;
+    }
+
+    header p {
+        font-size: 14px;
     }
 
     main {
         padding: 15px;
     }
 
+    section {
+        padding: 18px;
+    }
+
+    section h2 {
+        font-size: 20px;
+    }
+
     #map {
         height: 400px;
     }
+
+    footer p {
+        font-size: 12px;
+    }
+
 }
