@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Observatoire des risques côtiers | Saint-Louis</title>
+
+    <meta name="description"
+        content="WebMapping consacré à l'observation de l'érosion côtière et des risques de submersion marine dans la Langue de Barbarie à Saint-Louis, Sénégal.">
+
+    <!-- Feuille de style du projet -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Bibliothèque Leaflet -->
+    <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+
+<body>
+
+    <!-- EN-TÊTE -->
+    <header class="header">
+
+        <div class="header-content">
+
+            <h1>Observatoire des risques côtiers</h1>
+
+            <p>
+                Érosion côtière et submersion marine
+                dans la Langue de Barbarie
+            </p>
+
+            <span class="location">
+                Saint-Louis – Sénégal
+            </span>
+
+        </div>
+
+    </header>
+
+
+    <!-- NAVIGATION -->
+    <nav class="navigation">
+
+        <a href="#accueil">Accueil</a>
+
+        <a href="#presentation">Présentation</a>
+
+        <a href="#carte">Carte interactive</a>
+
+        <a href="#risques">Risques côtiers</a>
+
+        <a href="#apropos">À propos</a>
+
+    </nav>
+
+
+    <!-- CONTENU PRINCIPAL -->
+    <main>
+
+        <!-- SECTION ACCUEIL -->
+        <section id="accueil" class="hero">
+
+            <h2>Surveillance du littoral de Saint-Louis</h2>
+
+            <p>
+                Une plateforme cartographique dédiée à l'observation
+                et à la compréhension des changements du littoral
+                de la Langue de Barbarie.
+            </p>
+
+            <a href="#carte" class="button">
+                Explorer la carte
+            </a>
+
+        </section>
+
+
+        <!-- PRÉSENTATION -->
+        <section id="presentation" class="section">
+
+            <h2>Présentation du projet</h2>
+
+            <p>
+                La Langue de Barbarie, située à Saint-Louis au Sénégal,
+                constitue un espace littoral particulièrement exposé
+                aux phénomènes d'érosion côtière et de submersion marine.
+            </p>
+
+            <p>
+                Ce projet consiste à mettre en place une plateforme
+                WebMapping permettant de visualiser les informations
+                géographiques relatives à la dynamique du trait de côte
+                et aux risques côtiers.
+            </p>
+
+            <p>
+                La plateforme s'appuie sur les technologies de
+                cartographie web, notamment HTML, CSS, JavaScript
+                et la bibliothèque Leaflet.
+            </p>
+
+        </section>
+
+
+        <!-- CARTE INTERACTIVE -->
+        <section id="carte" class="section">
+
+            <h2>Carte interactive du littoral</h2>
+
+            <p class="section-description">
+                Explorez la zone d'étude et visualisez les différents
+                fonds cartographiques disponibles.
+            </p>
+
+            <div id="map"></div>
+
+            <p id="map-status" class="map-status">
+                Chargement de la carte...
+            </p>
+
+        </section>
+
+
+        <!-- RISQUES CÔTIERS -->
+        <section id="risques" class="section">
+
+            <h2>Les principaux risques côtiers</h2>
+
+            <div class="risk-container">
+
+                <article class="risk-card">
+
+                    <h3>Érosion côtière</h3>
+
+                    <p>
+                        Recul du trait de côte sous l'effet des vagues,
+                        des courants marins et des processus
+                        hydrodynamiques.
+                    </p>
+
+                </article>
+
+
+                <article class="risk-card">
+
+                    <h3>Submersion marine</h3>
+
+                    <p>
+                        Inondation temporaire des espaces littoraux
+                        par les eaux marines lors d'événements
+                        météorologiques ou océaniques.
+                    </p>
+
+                </article>
+
+
+                <article class="risk-card">
+
+                    <h3>Évolution du couvert végétal</h3>
+
+                    <p>
+                        Observation de la distribution et de l'évolution
+                        de la végétation littorale pouvant contribuer
+                        à la stabilité des espaces côtiers.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- À PROPOS -->
+        <section id="apropos" class="section">
+
+            <h2>À propos du projet</h2>
+
+            <p>
+                Projet universitaire de WebMapping réalisé dans le cadre
+                de l'étude des risques côtiers au niveau de la
+                Langue de Barbarie, à Saint-Louis.
+            </p>
+
+            <p>
+                Université Amadou Mahtar MBOW (UAM)
+            </p>
+
+            <p>
+                Année universitaire : 2026-2027
+            </p>
+
+        </section>
+
+    </main>
+
+
+    <!-- PIED DE PAGE -->
+    <footer>
+
+        <p>
+            Observatoire des risques côtiers – Langue de Barbarie
+        </p>
+
+        <p>
+            Saint-Louis, Sénégal | 2026
+        </p>
+
+    </footer>
+
+
+    <!-- Bibliothèque JavaScript Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Code JavaScript du projet -->
+    <script src="script.js"></script>
+
+</body>
+
+</html>
