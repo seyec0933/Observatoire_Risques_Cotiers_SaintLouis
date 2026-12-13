@@ -1,3 +1,4 @@
+```javascript
 /* ==========================================
    OBSERVATOIRE DES RISQUES COTIERS
    LANGUE DE BARBARIE - SAINT-LOUIS
@@ -17,8 +18,6 @@ if (typeof L === "undefined") {
 
 
 /* 2. COORDONNEES DE LA ZONE D'ETUDE */
-
-// Coordonnées approximatives de la Langue de Barbarie
 
 var latitude = 16.032;
 var longitude = -16.515;
@@ -42,34 +41,22 @@ var map = L.map("map", {
 /* 4. FOND OPENSTREETMAP */
 
 var osm = L.tileLayer(
-
     "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-
     {
-
         attribution: "&copy; OpenStreetMap contributors",
-
         maxZoom: 19
-
     }
-
 );
 
 
 /* 5. FOND SATELLITE ESRI */
 
 var satellite = L.tileLayer(
-
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-
     {
-
         attribution: "Tiles &copy; Esri",
-
         maxZoom: 19
-
     }
-
 );
 
 
@@ -78,74 +65,91 @@ var satellite = L.tileLayer(
 osm.addTo(map);
 
 
-/* 7. CONTROLE DES FONDS DE CARTE */
+/* 7. COUCHE TRAIT DE COTE 2000-2025 */
 
-var fonds = {
+var traitCoteLayer = L.geoJSON(null, {
 
-    "OpenStreetMap": osm,
+    style: function(feature) {
 
-    "Image satellite": satellite
+        return {
+            color: "#e63946",
+            weight: 2.5,
+            opacity: 0.9
+        };
 
-};
+    },
 
-L.control.layers(
+    onEachFeature: function(feature, layer) {
 
-    fonds,
+        var infos = feature.properties || {};
 
-    null,
+        var contenu = "<h3>Trait de côte</h3>";
 
-    {
+        Object.keys(infos).forEach(function(champ) {
 
-        collapsed: false
+            contenu +=
+                "<b>" + champ + " :</b> " +
+                infos[champ] + "<br>";
+
+        });
+
+        layer.bindPopup(contenu);
 
     }
 
-).addTo(map);
+});
 
 
-/* 8. ECHELLE CARTOGRAPHIQUE */
+/* CHARGEMENT DU GEOJSON TRAIT DE COTE */
 
-L.control.scale({
+fetch("data/trait_cote_2000_2025.geojson")
 
-    imperial: false,
+    .then(function(response) {
 
-    metric: true
+        if (!response.ok) {
+            throw new Error("Fichier trait de côte introuvable.");
+        }
 
-}).addTo(map);
+        return response.json();
 
+    })
 
-/* 9. MARQUEUR DE LOCALISATION */
+    .then(function(data) {
 
-var marqueur = L.marker([latitude, longitude]).addTo(map);
+        traitCoteLayer.addData(data);
 
+        traitCoteLayer.addTo(map);
 
-marqueur.bindPopup(
+        console.log("Trait de côte chargé.");
 
-    "<b>Langue de Barbarie</b><br>" +
+    })
 
-    "Saint-Louis, Sénégal<br>" +
+    .catch(function(error) {
 
-    "Zone d'étude du projet."
+        console.error(error);
 
-);
+        document.getElementById("map-status").textContent +=
+            " Attention : problème de chargement du trait de côte.";
 
-
-/* 10. AFFICHAGE INITIAL DU MARQUEUR */
-
-marqueur.openPopup();
-
-
-/* 11. MESSAGE DE CONFIRMATION */
-
-document.getElementById("map-status").textContent =
-
-    "Carte chargée : Langue de Barbarie, Saint-Louis.";
+    });
 
 
-/* 12. AJUSTEMENT DE LA CARTE */
+/* 8. COUCHE STATISTIQUES COTIERES */
 
-setTimeout(function () {
+var statistiquesLayer = L.geoJSON(null, {
 
-    map.invalidateSize();
+    pointToLayer: function(feature, latlng) {
 
-}, 300);
+        return L.circleMarker(latlng, {
+
+            radius: 5,
+
+            fillColor: "#ff8800",
+
+            color: "#ffffff",
+
+            weight: 1,
+
+            opacity: 1,
+
+            fill
