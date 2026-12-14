@@ -438,7 +438,7 @@ async function demarrerChargement() {
     const nbReussites = resultats.filter(r => r.status === "fulfilled").length;
 
     if (status) {
-        status.textContent = nbReussites === 3
+        status.textContent = nbReussites === 14
             ? "Toutes les données sont chargées. " + lignes.join(" | ") + "."
             : "Chargement partiel des données. " + lignes.join(" | ");
     }
