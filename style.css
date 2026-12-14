@@ -375,3 +375,69 @@ footer p {
     .search-row .reset-button { width: 100%; }
     .chart-panel, .transect-search { padding: 12px; }
 }
+
+
+/* 15. CURSEUR TEMPOREL DES TRAITS DE COTE */
+.timeline-panel {
+    margin: 18px 0 14px;
+    padding: 18px 20px;
+    background: #f8fafc;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+}
+.timeline-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.timeline-heading h3 { color: #075985; margin: 0 0 3px; }
+.timeline-heading p { color: #64748b; font-size: 13px; margin: 0; }
+#shoreline-year {
+    min-width: 70px;
+    padding: 5px 12px;
+    border-radius: 7px;
+    background: #075985;
+    color: #fff;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+}
+#shoreline-slider {
+    display: block;
+    width: 100%;
+    margin: 18px 0 4px;
+    accent-color: #0284c7;
+    cursor: pointer;
+}
+.timeline-years {
+    display: flex;
+    justify-content: space-between;
+    color: #64748b;
+    font-size: 12px;
+}
+.timeline-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 13px;
+}
+#shoreline-description { color: #475569; font-size: 13px; }
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+@media (max-width: 600px) {
+    .timeline-panel { padding: 14px; }
+    .timeline-actions { align-items: stretch; }
+    .timeline-actions .reset-button { width: 100%; }
+}
