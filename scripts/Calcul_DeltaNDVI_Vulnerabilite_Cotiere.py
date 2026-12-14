@@ -2,7 +2,7 @@
 """
 LANGUE DE BARBARIE - CALCUL DU DELTA NDVI ET VULNERABILITE COTIERE
 Script adapte a l'arborescence du depot GitHub :
-Observatoire_Risques_Cotiers_SaintLouis/Données/
+Observatoire_Risques_Cotiers_SaintLouis/data/
 
 A executer depuis le depot local :
     python scripts/Calcul_DeltaNDVI_Vulnerabilite_Cotiere.py
@@ -25,7 +25,7 @@ from rasterio.warp import reproject, Resampling
 # ============================================================
 
 RACINE = Path(__file__).resolve().parent.parent
-DOSSIER_DONNEES = RACINE / "Données"
+DOSSIER_DONNEES = RACINE / "data"
 DOSSIER_SORTIE = DOSSIER_DONNEES / "Resultats_Vulnerabilite"
 
 NDVI_2015 = DOSSIER_DONNEES / "NDVI_Langue_Barbarie_2015_20m (2).tif"
@@ -34,7 +34,7 @@ TRANSECTS_GZ = DOSSIER_DONNEES / "Transects_EPR_LRR.geojson.gz"
 
 # Le script detecte le champ EPR. Si la detection echoue, indique ici
 # le nom exact du champ EPR apres lecture des champs affiches.
-CHAMP_EPR = None
+CHAMP_EPR = "EPR_m_an"
 
 # Parametres d'echantillonnage et de ponderation
 PAS_ECHANTILLONNAGE_M = 20
@@ -211,12 +211,6 @@ with rasterio.open(chemin_delta) as src:
             valeur = next(src.sample([(pt.x, pt.y)]))[0]
             if np.isfinite(valeur) and valeur != src.nodata:
                 valeurs.append(float(valeur))
-                points_sortie.append({
-                    "id_transect": int(idx),
-                    "distance_m": float(distance),
-                    "delta_ndvi": float(valeur),
-                    "geometry": pt
-                })
 
         moyennes_delta.append(float(np.mean(valeurs)) if valeurs else np.nan)
 
@@ -262,13 +256,17 @@ gdf_m["Evolution_vegetation"] = np.select(
 
 sortie_transects = DOSSIER_SORTIE / "Transects_Vulnerabilite.geojson"
 gdf_m.to_crs("EPSG:4326").to_file(sortie_transects, driver="GeoJSON")
+gdf_m.to_crs("EPSG:4326").to_file(
+    DOSSIER_DONNEES / "Vulnerabilite_Langue_Barbarie_2015_2025.geojson",
+    driver="GeoJSON"
+)
 
-if points_sortie:
-    pts = gpd.GeoDataFrame(points_sortie, geometry="geometry", crs=crs_raster)
-    pts.to_crs("EPSG:4326").to_file(
-        DOSSIER_SORTIE / "Points_Echantillonnage_NDVI.geojson",
-        driver="GeoJSON"
-    )
+pts = gdf_m.copy()
+pts["geometry"] = pts.geometry.interpolate(0.5, normalized=True)
+pts.to_crs("EPSG:4326").to_file(
+    DOSSIER_SORTIE / "Points_Vulnerabilite.geojson",
+    driver="GeoJSON"
+)
 
 pd.DataFrame(gdf_m.drop(columns="geometry")).to_csv(
     DOSSIER_SORTIE / "Vulnerabilite_Cotiere_Transects.csv",
@@ -283,7 +281,7 @@ print(gdf_m["Classe_vulnerabilite"].value_counts(dropna=False))
 print("\nResultats :", DOSSIER_SORTIE)
 print("- Delta_NDVI_2015_2025.tif")
 print("- Transects_Vulnerabilite.geojson")
-print("- Points_Echantillonnage_NDVI.geojson")
+print("- Points_Vulnerabilite.geojson")
 print("- Vulnerabilite_Cotiere_Transects.csv")
 print("\nNote : indice relatif fonde sur EPR et delta NDVI uniquement ;")
 print("il ne represente pas a lui seul le risque de submersion marine.")
