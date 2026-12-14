@@ -20,6 +20,7 @@
 
 <body>
 
+    <div id="site-content" hidden>
     <!-- EN-TÊTE -->
     <header class="header">
 
@@ -309,15 +310,25 @@
     </footer>
 
 
+    </div><!-- /site-content -->
+
     <div id="auth-modal" class="auth-modal" hidden>
       <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button type="button" id="auth-close" class="auth-close" aria-label="Fermer">×</button>
         <h2 id="auth-title">Connexion à l’observatoire</h2>
-        <p>La carte publique reste librement accessible. Connectez-vous pour votre espace professionnel.</p>
+        <p>La consultation de l’observatoire nécessite un compte. Connectez-vous ou créez gratuitement votre compte observateur.</p>
         <form id="auth-form">
           <label for="auth-email">Adresse e-mail</label><input id="auth-email" type="email" autocomplete="username" required>
           <label for="auth-password">Mot de passe</label><input id="auth-password" type="password" autocomplete="current-password" required>
           <button type="submit" id="auth-submit" class="auth-submit">Se connecter</button>
+        </form>
+        <hr>
+        <h3>Créer un compte observateur</h3>
+        <form id="auth-signup-form">
+          <label for="signup-name">Nom complet</label><input id="signup-name" maxlength="120" required>
+          <label for="signup-email">Adresse e-mail</label><input id="signup-email" type="email" autocomplete="email" required>
+          <label for="signup-password">Créer un mot de passe (8 caractères minimum)</label><input id="signup-password" type="password" minlength="8" autocomplete="new-password" required>
+          <button type="submit" id="auth-signup-submit" class="auth-submit">Créer mon compte</button>
         </form>
         <button type="button" id="auth-reset" class="auth-reset">Mot de passe oublié ?</button>
         <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
