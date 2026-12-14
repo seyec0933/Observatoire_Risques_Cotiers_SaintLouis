@@ -102,23 +102,25 @@ const coucheTransects = L.geoJSON(null, {
 
 /* Lecture et décompression des fichiers GeoJSON au format GZIP */
 async function lireGeoJSONGzip(reponse) {
-    if (!("DecompressionStream" in window)) {
-        throw new Error("Décompression GZIP non prise en charge. Mettez Chrome ou Edge à jour.");
+    const tampon = await reponse.arrayBuffer();
+    const octets = new Uint8Array(tampon);
+    const estGzip = octets.length >= 2 && octets[0] === 0x1f && octets[1] === 0x8b;
+
+    let texte;
+    if (estGzip) {
+        if (!("DecompressionStream" in window)) {
+            throw new Error("Ce navigateur ne sait pas décompresser les fichiers GZIP. Utilisez une version récente de Chrome, Edge ou Firefox.");
+        }
+        const flux = new Blob([tampon]).stream().pipeThrough(new DecompressionStream("gzip"));
+        texte = await new Response(flux).text();
+    } else {
+        texte = new TextDecoder("utf-8").decode(tampon);
     }
 
-    const fluxDecompresse = new Response(
-        new Blob([await reponse.arrayBuffer()])
-            .stream()
-            .pipeThrough(new DecompressionStream("gzip"))
-    );
-
-    const texte = await fluxDecompresse.text();
     const donnees = JSON.parse(texte);
-
     if (!donnees || donnees.type !== "FeatureCollection" || !Array.isArray(donnees.features)) {
         throw new Error("Le fichier reçu n'est pas une FeatureCollection GeoJSON valide.");
     }
-
     return donnees;
 }
 
@@ -160,6 +162,89 @@ L.marker([latitude, longitude])
 
 const status = document.getElementById("map-status");
 
+function moyenneChamp(features, champ) {
+    const valeurs = features.map(f => Number((f.properties || {})[champ])).filter(Number.isFinite);
+    if (!valeurs.length) return null;
+    return valeurs.reduce((a, b) => a + b, 0) / valeurs.length;
+}
+
+function afficherNombre(valeur) {
+    return Number.isFinite(valeur) ? valeur.toLocaleString("fr-FR") : "N/D";
+}
+
+function remplirLegendeEtFiltre(features, champ, idLegende, idFiltre) {
+    const classes = [...new Set(features.map(f => (f.properties || {})[champ]).filter(Boolean))].sort();
+    const legende = document.getElementById(idLegende);
+    const filtre = document.getElementById(idFiltre);
+    if (!legende || !filtre) return;
+
+    legende.replaceChildren();
+    filtre.querySelectorAll("option:not(:first-child)").forEach(option => option.remove());
+
+    classes.forEach(classe => {
+        const couleur = couleursClasses[classe] || "#555555";
+        const item = document.createElement("li");
+        const swatch = document.createElement("span");
+        swatch.className = "legend-swatch";
+        swatch.style.backgroundColor = couleur;
+        item.append(swatch, document.createTextNode(classe));
+        legende.appendChild(item);
+
+        const option = document.createElement("option");
+        option.value = classe;
+        option.textContent = classe;
+        filtre.appendChild(option);
+    });
+}
+
+function appliquerFiltre(couche, champ, valeur) {
+    couche.eachLayer(layer => {
+        const classe = (layer.feature && layer.feature.properties || {})[champ];
+        const visible = !valeur || classe === valeur;
+        if (layer.setStyle) layer.setStyle({ opacity: visible ? 0.9 : 0.08, fillOpacity: visible ? 0.7 : 0.04 });
+        if (visible && layer.getElement) {
+            const element = layer.getElement();
+            if (element) element.style.pointerEvents = "";
+        }
+    });
+}
+
+function actualiserTableauDeBord() {
+    const epr = coucheEPR.toGeoJSON().features;
+    const lrr = coucheLRR.toGeoJSON().features;
+    const transects = coucheTransects.toGeoJSON().features;
+    const valeurs = {
+        "stat-epr": epr.length,
+        "stat-lrr": lrr.length,
+        "stat-transects": transects.length,
+        "stat-epr-mean": moyenneChamp(epr, "EPR_m_an"),
+        "stat-lrr-mean": moyenneChamp(lrr, "LRR_m_an")
+    };
+
+    Object.entries(valeurs).forEach(([id, valeur]) => {
+        const element = document.getElementById(id);
+        if (!element) return;
+        element.textContent = id.endsWith("-mean") && Number.isFinite(valeur)
+            ? valeur.toFixed(3).replace(".", ",") + " m/an"
+            : id.endsWith("-mean") ? "N/D" : afficherNombre(valeur);
+    });
+
+    remplirLegendeEtFiltre(epr, "Classe_EPR", "legend-epr", "filter-epr");
+    remplirLegendeEtFiltre(lrr, "Classe_LRR", "legend-lrr", "filter-lrr");
+}
+
+const selectEPR = document.getElementById("filter-epr");
+const selectLRR = document.getElementById("filter-lrr");
+if (selectEPR) selectEPR.addEventListener("change", () => appliquerFiltre(coucheEPR, "Classe_EPR", selectEPR.value));
+if (selectLRR) selectLRR.addEventListener("change", () => appliquerFiltre(coucheLRR, "Classe_LRR", selectLRR.value));
+const resetFilters = document.getElementById("reset-filters");
+if (resetFilters) resetFilters.addEventListener("click", () => {
+    if (selectEPR) selectEPR.value = "";
+    if (selectLRR) selectLRR.value = "";
+    appliquerFiltre(coucheEPR, "Classe_EPR", "");
+    appliquerFiltre(coucheLRR, "Classe_LRR", "");
+});
+
 async function demarrerChargement() {
     if (status) status.textContent = "Chargement des données géographiques…";
 
@@ -180,6 +265,8 @@ async function demarrerChargement() {
             lignes.push(noms[index] + " : ERREUR (" + resultat.reason.message + ")");
         }
     });
+
+    actualiserTableauDeBord();
 
     const nbReussites = resultats.filter(r => r.status === "fulfilled").length;
 
