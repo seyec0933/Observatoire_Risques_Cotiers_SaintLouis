@@ -1,8 +1,8 @@
 /* Paramètres publics du projet Supabase.
-   Remplacer les valeurs fictives par Project URL et anon/publishable key.
-   Ne jamais mettre la clé service_role ou une clé secrète dans ce fichier.
+   La clé publishable peut être exposée dans le navigateur.
+   Ne jamais mettre une clé sb_secret/service_role dans ce fichier.
 */
 window.OBSERVATOIRE_SUPABASE = {
-  url: "https://VOTRE-PROJET.supabase.co",
-  anonKey: "VOTRE-CLE-ANON-OU-PUBLISHABLE"
+  url: "https://izyqbjybojjeoencqazm.supabase.co",
+  anonKey: "sb_publishable_gXg9onaL-vQDRx-dxCujPw_9vSx6D5s"
 };
