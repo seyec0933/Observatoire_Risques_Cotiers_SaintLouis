@@ -172,6 +172,22 @@
                 </div>
             </section>
 
+            <section class="ndvi-panel" aria-label="Affichage de l'indice de végétation NDVI">
+                <div class="ndvi-heading">
+                    <div>
+                        <h3>Couvert végétal – NDVI 2025</h3>
+                        <p>Activez la couche « NDVI 2025 » dans le contrôle des couches de la carte.</p>
+                    </div>
+                    <span id="ndvi-status" class="ndvi-status" aria-live="polite">Préparation du raster…</span>
+                </div>
+                <div class="ndvi-legend" aria-label="Légende de l'indice NDVI">
+                    <div class="ndvi-gradient"></div>
+                    <div class="ndvi-labels"><span>-1 : eau / valeurs faibles</span><span>0</span><span>+1 : végétation dense</span></div>
+                </div>
+                <label class="ndvi-opacity-label" for="ndvi-opacity">Transparence de la couche NDVI : <output id="ndvi-opacity-value">75 %</output></label>
+                <input id="ndvi-opacity" type="range" min="0" max="100" value="75" step="5">
+            </section>
+
             <div id="map"></div>
 
             <p id="map-status" class="map-status">
@@ -271,6 +287,8 @@
 
     <!-- Bibliothèque JavaScript Leaflet -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/georaster"></script>
+    <script src="https://unpkg.com/georaster-layer-for-leaflet"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
     <!-- Code JavaScript du projet -->
