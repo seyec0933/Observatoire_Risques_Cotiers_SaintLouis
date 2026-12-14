@@ -601,3 +601,17 @@ footer { margin-top: 25px; }
 .auth-message.error{color:#b91c1c}.auth-message.success{color:#166534}
 #auth-session{margin-top:15px;padding-top:12px;border-top:1px solid #e2e8f0}
 @media(max-width:600px){.auth-dialog{padding:22px 18px}.auth-user-status{width:100%}}
+
+/* 20. ESPACES SECURISES OBSERVATEUR / ADMINISTRATEUR */
+.observer-workspace,.admin-workspace{margin:18px 0;padding:16px;border:1px solid #bfdbfe;border-radius:9px;background:#f8fafc}
+.observer-workspace h3,.admin-workspace h3,.admin-workspace h4{color:#075985;margin:0 0 10px}
+.admin-create-form{display:grid;gap:7px;margin:12px 0}
+.admin-create-form label{font-weight:700;font-size:13px;color:#334155}
+.admin-create-form input,.admin-create-form select,.admin-table select{min-height:38px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;background:white}
+.admin-list-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0 8px}
+.admin-table-wrap{max-width:100%;overflow:auto;margin:8px 0 20px}
+.admin-table{width:100%;border-collapse:collapse;font-size:12px;background:white}
+.admin-table th,.admin-table td{padding:8px;border:1px solid #e2e8f0;text-align:left;overflow-wrap:anywhere}
+.admin-table th{background:#e0f2fe;color:#075985}
+.admin-table select{max-width:150px;min-height:32px;font-size:12px}
+@media(max-width:600px){.admin-workspace,.observer-workspace{padding:11px}.admin-table{min-width:560px}}
