@@ -144,9 +144,7 @@ def main():
         if not feats:
             raise ValueError("Le fichier de transects ne contient aucune entité.")
 
-        tr15 = Transformer.from_crs("EPSG:4326", r15.crs, always_xy=True)
-        tr25 = Transformer.from_crs("EPSG:4326", r25.crs, always_xy=True)
-
+        to_wgs84 = Transformer.from_crs(r15.crs, "EPSG:4326", always_xy=True)
         output = []
         compte_sans_epr = 0
         compte_sans_ndvi = 0
@@ -166,8 +164,33 @@ def main():
             if geom.is_empty or geom.geom_type not in ("LineString", "MultiLineString"):
                 continue
 
-            n15 = extraire_mediane_transect(geom, r15, tr15)
-            n25 = extraire_mediane_transect(geom, r25, tr25)
+            # Le GeoJSON source peut contenir des coordonnées WGS84 ou UTM.
+            # Les coordonnées hors des plages longitude/latitude sont traitées
+            # comme déjà exprimées dans le SCR du raster (ici EPSG:32628).
+            xmin, ymin, xmax, ymax = geom.bounds
+            coords_are_lonlat = (
+                abs(xmin) <= 180 and abs(xmax) <= 180
+                and abs(ymin) <= 90 and abs(ymax) <= 90
+            )
+            if coords_are_lonlat:
+                transformer15 = Transformer.from_crs("EPSG:4326", r15.crs, always_xy=True)
+                transformer25 = Transformer.from_crs("EPSG:4326", r25.crs, always_xy=True)
+            else:
+                transformer15 = None
+                transformer25 = None
+
+            if transformer15 is None:
+                # Géométrie déjà dans le SCR projeté des rasters.
+                def extraire_direct(g, ds):
+                    pts = [g.interpolate(float(t), normalized=True)
+                           for t in np.linspace(0.05, 0.95, 11)]
+                    vals = lire_valeurs_valides(ds, [(p.x, p.y) for p in pts])
+                    return float(np.median(vals)) if vals else None
+                n15 = extraire_direct(geom, r15)
+                n25 = extraire_direct(geom, r25)
+            else:
+                n15 = extraire_mediane_transect(geom, r15, transformer15)
+                n25 = extraire_mediane_transect(geom, r25, transformer25)
             if n15 is None or n25 is None:
                 compte_sans_ndvi += 1
                 continue
@@ -179,6 +202,10 @@ def main():
             classe = classer_vulnerabilite(score)
 
             mid = geom.interpolate(0.5, normalized=True)
+            if coords_are_lonlat:
+                mid_lon, mid_lat = mid.x, mid.y
+            else:
+                mid_lon, mid_lat = to_wgs84.transform(mid.x, mid.y)
             props.update({
                 "NDVI_2015": round(n15, 4),
                 "NDVI_2025": round(n25, 4),
@@ -194,7 +221,7 @@ def main():
             })
             output.append({
                 "type": "Feature",
-                "geometry": mapping(Point(mid.x, mid.y)),
+                "geometry": mapping(Point(mid_lon, mid_lat)),
                 "properties": props
             })
 
