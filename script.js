@@ -197,6 +197,120 @@ function remplirLegendeEtFiltre(features, champ, idLegende, idFiltre) {
     });
 }
 
+let graphiqueClasses = null;
+
+function compterClasses(features, champ) {
+    const compte = {};
+    features.forEach(feature => {
+        const classe = (feature.properties || {})[champ] || "Non classé";
+        compte[classe] = (compte[classe] || 0) + 1;
+    });
+    return compte;
+}
+
+function actualiserGraphiqueClasses(featuresEPR, featuresLRR) {
+    const canvas = document.getElementById("chart-classes");
+    if (!canvas) return;
+    if (typeof Chart === "undefined") {
+        const parent = canvas.parentElement;
+        if (parent) {
+            const message = document.createElement("p");
+            message.className = "chart-caption";
+            message.textContent = "Le graphique n'est pas disponible : la bibliothèque Chart.js n'a pas été chargée.";
+            canvas.replaceWith(message);
+        }
+        return;
+    }
+
+    const epr = compterClasses(featuresEPR, "Classe_EPR");
+    const lrr = compterClasses(featuresLRR, "Classe_LRR");
+    const classes = [...new Set([...Object.keys(epr), ...Object.keys(lrr)])];
+    const valeursEPR = classes.map(classe => epr[classe] || 0);
+    const valeursLRR = classes.map(classe => lrr[classe] || 0);
+
+    if (graphiqueClasses) graphiqueClasses.destroy();
+    graphiqueClasses = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: classes,
+            datasets: [
+                { label: "EPR", data: valeursEPR, backgroundColor: "rgba(2, 132, 199, 0.75)", borderColor: "#075985", borderWidth: 1 },
+                { label: "LRR", data: valeursLRR, backgroundColor: "rgba(22, 163, 74, 0.70)", borderColor: "#166534", borderWidth: 1 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: "Nombre de transects" } },
+                x: { title: { display: true, text: "Classe de dynamique côtière" } }
+            },
+            plugins: {
+                legend: { position: "top" },
+                tooltip: { mode: "index", intersect: false }
+            }
+        }
+    });
+}
+
+function rechercherTransect() {
+    const input = document.getElementById("transect-search-input");
+    const resultat = document.getElementById("transect-search-result");
+    if (!input || !resultat) return;
+
+    const recherche = input.value.trim().toLocaleLowerCase("fr");
+    if (!recherche) {
+        resultat.textContent = "Veuillez saisir un identifiant de transect.";
+        return;
+    }
+
+    const couches = [coucheTransects, coucheEPR, coucheLRR];
+    let trouve = null;
+    let identifiantTrouve = "";
+
+    for (const couche of couches) {
+        couche.eachLayer(layer => {
+            if (trouve) return;
+            const p = layer.feature && layer.feature.properties || {};
+            const identifiant = p.transect_id ?? p.Transect_ID ?? p.transect ?? p.id ?? p.ID;
+            if (identifiant !== undefined && String(identifiant).toLocaleLowerCase("fr") === recherche) {
+                trouve = layer;
+                identifiantTrouve = String(identifiant);
+            }
+        });
+        if (trouve) break;
+    }
+
+    if (!trouve) {
+        resultat.textContent = "Aucun transect correspondant à « " + input.value.trim() + " » n'a été trouvé dans les couches chargées.";
+        return;
+    }
+
+    if (!map.hasLayer(trouve)) {
+        const coucheParent = couches.find(couche => {
+            let contient = false;
+            couche.eachLayer(layer => { if (layer === trouve) contient = true; });
+            return contient;
+        });
+        if (coucheParent) coucheParent.addTo(map);
+    }
+
+    if (typeof trouve.getBounds === "function" && trouve.getBounds().isValid()) {
+        map.fitBounds(trouve.getBounds(), { padding: [35, 35], maxZoom: 17 });
+    } else if (typeof trouve.getLatLng === "function") {
+        map.setView(trouve.getLatLng(), 17);
+    }
+    if (typeof trouve.openPopup === "function") trouve.openPopup();
+    resultat.textContent = "Transect " + identifiantTrouve + " localisé sur la carte.";
+}
+
+const boutonRecherche = document.getElementById("transect-search-button");
+const champRecherche = document.getElementById("transect-search-input");
+if (boutonRecherche) boutonRecherche.addEventListener("click", rechercherTransect);
+if (champRecherche) champRecherche.addEventListener("keydown", event => {
+    if (event.key === "Enter") rechercherTransect();
+});
+
 function appliquerFiltre(couche, champ, valeur) {
     couche.eachLayer(layer => {
         const classe = (layer.feature && layer.feature.properties || {})[champ];
@@ -231,6 +345,7 @@ function actualiserTableauDeBord() {
 
     remplirLegendeEtFiltre(epr, "Classe_EPR", "legend-epr", "filter-epr");
     remplirLegendeEtFiltre(lrr, "Classe_LRR", "legend-lrr", "filter-lrr");
+    actualiserGraphiqueClasses(epr, lrr);
 }
 
 const selectEPR = document.getElementById("filter-epr");
