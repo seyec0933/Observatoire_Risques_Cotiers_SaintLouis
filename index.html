@@ -190,7 +190,9 @@
 
             <section class="synthesis-panel" aria-label="Lecture croisée du NDVI et de l'érosion">
                 <h3>Lecture croisée : végétation et dynamique du trait de côte</h3>
-                <p>Dans le contrôle des couches, affichez « NDVI – classes de végétation » avec « Classification EPR (m/an) » pour comparer la distribution du couvert végétal aux secteurs de recul ou d'avancée du trait de côte.</p>
+                <p>Activez le mode de synthèse pour afficher ensemble les classes de végétation NDVI 2025 et les transects classés selon leur taux d'évolution EPR.</p>
+                <button type="button" id="btn-synthese-ndvi-epr" class="synthesis-button" aria-pressed="false">Afficher la synthèse EPR + NDVI</button>
+                <p id="synthesis-status" class="synthesis-status" aria-live="polite">Mode de synthèse désactivé.</p>
                 <div class="synthesis-legend">
                     <span><i class="synth-swatch" style="background:#d8b365"></i> NDVI &lt; 0,10 : végétation très faible ou absente</span>
                     <span><i class="synth-swatch" style="background:#f6e8c3"></i> 0,10 à &lt; 0,30 : végétation faible</span>
