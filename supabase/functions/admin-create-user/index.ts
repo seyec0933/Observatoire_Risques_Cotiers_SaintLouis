@@ -43,9 +43,9 @@ Deno.serve(async (req) => {
   if (inviteError || !invited.user)
     return respond({ error: inviteError?.message || "Invitation impossible" }, 400);
 
-  const { error: insertError } = await adminClient.from("profiles").insert({
+  const { error: insertError } = await adminClient.from("profiles").upsert({
     id: invited.user.id, full_name: fullName, role
-  });
+  }, { onConflict: "id" });
   if (insertError) {
     await adminClient.auth.admin.deleteUser(invited.user.id);
     return respond({ error: "Compte créé mais profil impossible à enregistrer : " + insertError.message }, 500);
