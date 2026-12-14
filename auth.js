@@ -33,8 +33,28 @@ function roleUI(role){
  $("admin-workspace").hidden=role!=="administrateur";
  $("observer-role-message").textContent=role==="administrateur"?"Vous disposez également des droits d’administration.":"Vous pouvez accéder à votre espace observateur.";
 }
+function installPrivateUploadPanel(){
+ const host=$('admin-workspace');if(!host||$('private-upload-panel'))return;
+ const panel=document.createElement('section');panel.id='private-upload-panel';panel.className='observer-workspace';
+ panel.innerHTML='<h4>Transfert des données cartographiques privées</h4><p>Sélectionnez les fichiers du dossier <strong>data</strong> de votre projet. Le nom de chaque fichier sera conservé.</p><input id="private-data-files" type="file" multiple><button type="button" id="private-upload-button" class="auth-submit">Transférer les fichiers sélectionnés</button><p id="private-upload-status" class="auth-message" role="status"></p><small>Fichiers attendus : EPR, LRR, vulnérabilité, transects, NDVI 2025 et traits de côte 2015 à 2025.</small>';
+ host.appendChild(panel);
+ $('private-upload-button').addEventListener('click',async()=>{
+  if(activeProfile?.role!=='administrateur')return;
+  const files=Array.from($('private-data-files').files||[]),status=$('private-upload-status'),button=$('private-upload-button');
+  if(!files.length){status.textContent='Sélectionnez les fichiers à transférer.';return;}
+  button.disabled=true;let done=0;const errors=[];
+  for(const file of files){
+   status.textContent='Transfert de '+file.name+'…';
+   const result=await db.storage.from('observatoire-prive').upload(file.name,file,{upsert:true,contentType:file.type||'application/octet-stream'});
+   if(result.error)errors.push(file.name+' : '+result.error.message);else done++;
+  }
+  status.textContent=done+' fichier(s) transféré(s). '+errors.join(' | ');
+  status.className='auth-message '+(errors.length?'error':'success');button.disabled=false;
+ });
+}
 async function loadAdminData(){
  if(!activeProfile||activeProfile.role!=="administrateur")return;
+ installPrivateUploadPanel();
  const usersBody=$("admin-users"), auditBody=$("admin-audit");
  usersBody.replaceChildren();auditBody.replaceChildren();
  const {data:profiles,error:pErr}=await db.from("profiles").select("id,full_name,role,created_at").order("created_at",{ascending:false});
@@ -90,7 +110,7 @@ reset?.addEventListener("click",async()=>{
 logout?.addEventListener("click",async()=>{
  await journal("logout",{});const {error}=await db.auth.signOut();
  if(error){say("La déconnexion a échoué.","error");return;}
- password.value="";await refresh(null);say("Déconnexion effectuée. Reconnectez-vous pour accéder au site.","success");
+ password.value="";await refresh(null);window.location.reload();
 });
 $("admin-refresh")?.addEventListener("click",loadAdminData);
 $("admin-create-form")?.addEventListener("submit",async e=>{
