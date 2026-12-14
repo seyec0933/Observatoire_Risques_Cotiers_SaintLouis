@@ -222,6 +222,75 @@ async function chargerCouche(url, couche, nom, visible = true) {
     return donnees.features.length;
 }
 
+/* Fusion attributaire EPR/LRR par identifiant unique de transect.
+   La géométrie EPR est conservée ; les géométries sont comparées et
+   l'écart éventuel est signalé sans modifier les données sources. */
+function construireTransectsCombines() {
+    const eprFeatures = coucheEPR.toGeoJSON().features;
+    const lrrFeatures = coucheLRR.toGeoJSON().features;
+    const idOf = feature => {
+        const p = feature && feature.properties || {};
+        const value = p.transect_id ?? p.Transect_ID ?? p.transect ?? p.id ?? p.ID;
+        return value === null || value === undefined ? "" : String(value).trim();
+    };
+    const indexUnique = features => {
+        const mapId = new Map();
+        const doublons = new Set();
+        features.forEach(feature => {
+            const id = idOf(feature);
+            if (!id) return;
+            if (mapId.has(id)) doublons.add(id);
+            else mapId.set(id, feature);
+        });
+        doublons.forEach(id => mapId.delete(id));
+        return {map: mapId, duplicates: doublons.size};
+    };
+    const epr = indexUnique(eprFeatures);
+    const lrr = indexUnique(lrrFeatures);
+    const combines = [];
+    let geometriesDifferentes = 0;
+
+    epr.map.forEach((featureEPR, id) => {
+        const featureLRR = lrr.map.get(id);
+        if (!featureLRR) return;
+        const geomEPR = JSON.stringify(featureEPR.geometry || null);
+        const geomLRR = JSON.stringify(featureLRR.geometry || null);
+        const memeGeometrie = geomEPR === geomLRR;
+        if (!memeGeometrie) geometriesDifferentes++;
+
+        const properties = {
+            ...(featureEPR.properties || {}),
+            ...(featureLRR.properties || {}),
+            transect_id: id,
+            Correspondance_geometrie: memeGeometrie ? "Identique" : "Différente"
+        };
+        combines.push({
+            type: "Feature",
+            geometry: featureEPR.geometry,
+            properties
+        });
+    });
+
+    coucheTransects.clearLayers();
+    if (combines.length) {
+        coucheTransects.addData({type: "FeatureCollection", features: combines});
+    }
+    console.info("Fusion EPR/LRR", {
+        epr: eprFeatures.length,
+        lrr: lrrFeatures.length,
+        combines: combines.length,
+        doublonsEPR: epr.duplicates,
+        doublonsLRR: lrr.duplicates,
+        geometriesDifferentes
+    });
+    return {
+        count: combines.length,
+        geometriesDifferentes,
+        doublonsEPR: epr.duplicates,
+        doublonsLRR: lrr.duplicates
+    };
+}
+
 /* Fonds cartographiques */
 const fonds = {
     "OpenStreetMap": osm,
@@ -232,7 +301,6 @@ const fonds = {
 const couchesThematiques = {
     "Classification EPR (m/an)": coucheEPR,
     "Classification LRR (m/an)": coucheLRR,
-    "Classification EPR (m/an)": coucheEPR,
     "Points de calcul EPR / LRR": couchePointsEPRLRR,
     "Vulnérabilité côtière (EPR + ΔNDVI)": coucheVulnerabilite,
     "Transects EPR + LRR": coucheTransects,
@@ -356,6 +424,8 @@ function couleurNDVI(valeur) {
 }
 
 const couchesRastersPrivees = {};
+// Alias de compatibilité avec les anciennes versions du script.
+const couchesRastersPrive = couchesRastersPrivees;
 const opaciteRaster = () => {
     const curseur = document.getElementById("ndvi-opacity");
     return curseur ? Number(curseur.value) / 100 : 0.75;
@@ -794,13 +864,19 @@ async function demarrerChargement() {
         return tasks[index].name + " : échec ("+(result.reason?.message || result.reason)+")";
     });
 
+    const fusion = construireTransectsCombines();
     actualiserTableauDeBord();
     afficherAnneeTraitCote(curseurAnnee ? curseurAnnee.value : 2025);
     const successes = results.filter(r => r.status === "fulfilled").length;
     if (status) {
-        status.textContent = successes === tasks.length
-            ? "Couches disponibles chargées depuis le stockage privé. Les transects combinés et la couche de vulnérabilité restent à produire ou à transférer. "+lines.join(" | ")
-            : "Chargement partiel des données privées. "+lines.join(" | ");
+        status.textContent = (successes === tasks.length
+            ? "Couches disponibles chargées depuis le stockage privé. "
+            : "Chargement partiel des données privées. ")
+            + "Transects EPR/LRR appariés par identifiant : " + fusion.count
+            + " ; géométries différentes : " + fusion.geometriesDifferentes
+            + " ; doublons ignorés (EPR/LRR) : " + fusion.doublonsEPR + "/" + fusion.doublonsLRR
+            + ". La couche de vulnérabilité reste indisponible tant que son GeoJSON validé n'est pas transféré. "
+            + lines.join(" | ");
     }
 }
 
