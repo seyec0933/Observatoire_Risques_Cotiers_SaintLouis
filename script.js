@@ -100,6 +100,38 @@ const coucheTransects = L.geoJSON(null, {
     }
 });
 
+/* Traits de côte annuels 2015–2025 */
+const couleursAnnees = {
+    2015: "#e41a1c",
+    2016: "#377eb8",
+    2017: "#4daf4a",
+    2018: "#984ea3",
+    2019: "#ff7f00",
+    2020: "#a65628",
+    2021: "#f781bf",
+    2022: "#17becf",
+    2023: "#bcbd22",
+    2024: "#6a3d9a",
+    2025: "#111111"
+};
+
+const couchesTraitsCote = {};
+for (let annee = 2015; annee <= 2025; annee++) {
+    const couleur = couleursAnnees[annee];
+    couchesTraitsCote[annee] = L.geoJSON(null, {
+        style: {
+            color: couleur,
+            weight: annee === 2025 ? 3.5 : 2.5,
+            opacity: 0.9,
+            dashArray: annee === 2025 ? null : "5 3"
+        },
+        onEachFeature: function (feature, layer) {
+            layer.bindPopup("<b>Trait de côte</b><br>Année : " + annee);
+        }
+    });
+}
+
+
 /* Lecture et décompression des fichiers GeoJSON au format GZIP */
 async function lireGeoJSONGzip(reponse) {
     const tampon = await reponse.arrayBuffer();
@@ -150,7 +182,18 @@ const fonds = {
 const couchesThematiques = {
     "Classification EPR (m/an)": coucheEPR,
     "Classification LRR (m/an)": coucheLRR,
-    "Transects EPR + LRR": coucheTransects
+    "Transects EPR + LRR": coucheTransects,
+    "Trait de côte 2015": couchesTraitsCote[2015],
+    "Trait de côte 2016": couchesTraitsCote[2016],
+    "Trait de côte 2017": couchesTraitsCote[2017],
+    "Trait de côte 2018": couchesTraitsCote[2018],
+    "Trait de côte 2019": couchesTraitsCote[2019],
+    "Trait de côte 2020": couchesTraitsCote[2020],
+    "Trait de côte 2021": couchesTraitsCote[2021],
+    "Trait de côte 2022": couchesTraitsCote[2022],
+    "Trait de côte 2023": couchesTraitsCote[2023],
+    "Trait de côte 2024": couchesTraitsCote[2024],
+    "Trait de côte 2025": couchesTraitsCote[2025]
 };
 
 L.control.layers(fonds, couchesThematiques, { collapsed: false }).addTo(map);
@@ -363,13 +406,22 @@ if (resetFilters) resetFilters.addEventListener("click", () => {
 async function demarrerChargement() {
     if (status) status.textContent = "Chargement des données géographiques…";
 
-    const resultats = await Promise.allSettled([
+    const chargements = [
         chargerCouche("data/Classification_EPR_Langue_Barbarie_WGS84.geojson.gz", coucheEPR, "Classification EPR"),
         chargerCouche("data/Classification_LRR_Langue_Barbarie_WGS84.geojson.gz", coucheLRR, "Classification LRR"),
         chargerCouche("data/Transects_EPR_LRR.geojson.gz", coucheTransects, "Transects EPR + LRR", false)
-    ]);
+    ];
 
+    for (let annee = 2015; annee <= 2025; annee++) {
+        const url = "data/Trait_Cote_Langue_Barbarie_" + annee + ".geojson";
+        chargements.push(
+            chargerCouche(url, couchesTraitsCote[annee], "Trait de côte " + annee, annee === 2025)
+        );
+    }
+
+    const resultats = await Promise.allSettled(chargements);
     const noms = ["EPR", "LRR", "Transects EPR + LRR"];
+    for (let annee = 2015; annee <= 2025; annee++) noms.push("Trait de côte " + annee);
     const lignes = [];
 
     resultats.forEach((resultat, index) => {
