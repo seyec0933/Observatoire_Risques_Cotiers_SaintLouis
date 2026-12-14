@@ -110,7 +110,8 @@ form?.addEventListener("submit",async e=>{
 signupForm?.addEventListener("submit",async e=>{
  e.preventDefault();say("");signupSubmit.disabled=true;signupSubmit.textContent="Création…";
  const newEmail=$("signup-email").value.trim(), fullName=$("signup-name").value.trim();
- const {data,error}=await db.auth.signUp({email:newEmail,password:$("signup-password").value,options:{data:{full_name:fullName}}});
+ const confirmationUrl=new URL("mon-espace.html",window.location.href).href;
+ const {data,error}=await db.auth.signUp({email:newEmail,password:$("signup-password").value,options:{data:{full_name:fullName},emailRedirectTo:confirmationUrl}});
  signupSubmit.disabled=false;signupSubmit.textContent="Créer mon compte";
  if(error){say("Création impossible : "+error.message,"error");return;}
  if(data.session){await refresh(data.session);say("Compte créé. Bienvenue sur l’observatoire.","success");}
@@ -118,7 +119,8 @@ signupForm?.addEventListener("submit",async e=>{
 });
 reset?.addEventListener("click",async()=>{
  if(!email.value.trim()){say("Saisissez votre adresse e-mail dans le champ de connexion.","error");email.focus();return;}
- const {error}=await db.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin+window.location.pathname});
+ const recoveryUrl=new URL("mon-espace.html",window.location.href).href;
+ const {error}=await db.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:recoveryUrl});
  say(error?"Impossible d’envoyer le lien.":"Si cette adresse correspond à un compte, un lien sera envoyé.",error?"error":"success");
 });
 logout?.addEventListener("click",async()=>{
