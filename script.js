@@ -706,24 +706,21 @@ if (resetFilters) resetFilters.addEventListener("click", () => {
 async function demarrerChargement() {
     if (status) status.textContent = "Chargement des données géographiques…";
 
+    // Fichiers présents dans le bucket privé observatoire-prive.
+    // EPR, vulnérabilité et transects combinés ne sont pas encore transférés.
     const chargements = [
-        chargerCouche("data/Classification_EPR_Langue_Barbarie_WGS84.geojson.gz", coucheEPR, "Classification EPR"),
-        chargerCouche("data/Classification_LRR_Langue_Barbarie_WGS84.geojson.gz", coucheLRR, "Classification LRR"),
-        chargerCouche("data/Vulnerabilite_Langue_Barbarie_2015_2025.geojson", coucheVulnerabilite, "Vulnérabilité côtière", false),
-        chargerCouche("data/Transects_EPR_LRR.geojson.gz", coucheTransects, "Transects EPR + LRR", false),
+        chargerCouche("Classification_LRR_Langue_Barbarie.geojson", coucheLRR, "Classification LRR"),
         chargerCoucheNDVI()
     ];
+    const noms = ["LRR", "NDVI 2025"];
 
     for (let annee = 2015; annee <= 2025; annee++) {
-        const url = "data/Trait_Cote_Langue_Barbarie_" + annee + ".geojson";
+        const url = "Trait_Cote_Langue_Barbarie_" + annee + ".geojson";
         chargements.push(
             chargerCouche(url, couchesTraitsCote[annee], "Trait de côte " + annee, annee === 2025)
         );
+        noms.push("Trait de côte " + annee);
     }
-
-    const resultats = await Promise.allSettled(chargements);
-    const noms = ["EPR", "LRR", "Vulnérabilité côtière", "Transects EPR + LRR", "NDVI 2025"];
-    for (let annee = 2015; annee <= 2025; annee++) noms.push("Trait de côte " + annee);
     const lignes = [];
 
     resultats.forEach((resultat, index) => {
@@ -741,9 +738,9 @@ async function demarrerChargement() {
     const nbReussites = resultats.filter(r => r.status === "fulfilled").length;
 
     if (status) {
-        status.textContent = nbReussites === 16
-            ? "Toutes les données sont chargées. " + lignes.join(" | ") + "."
-            : "Chargement partiel des données. " + lignes.join(" | ");
+        status.textContent = nbReussites === chargements.length
+            ? "Données disponibles chargées depuis le stockage privé. EPR, vulnérabilité et transects combinés ne sont pas encore présents dans le bucket. " + lignes.join(" | ") + "."
+            : "Chargement partiel des données privées. " + lignes.join(" | ");
     }
 }
 
