@@ -84,6 +84,7 @@ async function refresh(session){
  say("Connexion réussie.","success");show();
  if(profile.role==="administrateur")await loadAdminData();
 }
+$("auth-google")?.addEventListener("click",async()=>{say("Redirection vers Google…");const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname,queryParams:{prompt:"select_account"}}});if(error)say("Connexion Google impossible : "+error.message,"error");});
 form?.addEventListener("submit",async e=>{
  e.preventDefault();say("");submit.disabled=true;submit.textContent="Connexion…";
  const {data,error}=await db.auth.signInWithPassword({email:email.value.trim(),password:password.value});
