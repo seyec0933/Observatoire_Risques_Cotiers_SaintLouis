@@ -36,7 +36,7 @@ $("login-form").addEventListener("submit",async e=>{
 $("signup-form").addEventListener("submit",async e=>{
  e.preventDefault();status("auth-status","Création du compte…");
  const button=$("signup-button");button.disabled=true;
- const {data,error}=await db.auth.signUp({email:$("signup-email").value.trim(),password:$("signup-password").value,options:{data:{full_name:$("signup-name").value.trim()},emailRedirectTo:window.location.origin+"/mon-espace.html"}});
+ const {data,error}=await db.auth.signUp({email:$("signup-email").value.trim(),password:$("signup-password").value,options:{data:{full_name:$("signup-name").value.trim()},emailRedirectTo:new URL("mon-espace.html",window.location.href).href}});
  button.disabled=false;
  if(error){let msg=error.message||"Erreur inconnue";if(/already registered|already exists|user already/i.test(msg))msg="Cette adresse e-mail possède déjà un compte. Connectez-vous ou utilisez « Mot de passe oublié ». ";else if(/password/i.test(msg))msg="Le mot de passe ne respecte pas les exigences de sécurité.";else if(/rate limit/i.test(msg))msg="Trop de demandes ont été effectuées. Réessayez plus tard.";status("auth-status","Création impossible : "+msg,"error");return;}
  if(data.session){await refresh(data.session);status("auth-status","Compte observateur créé et connecté.","success");}
