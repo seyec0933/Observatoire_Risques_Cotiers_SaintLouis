@@ -73,6 +73,28 @@ const couchesLRR = L.geoJSON(null, {
     onEachFeature: popupTransect("Classe_LRR", "LRR_m_an", "LRR")
 });
 
+/* Couche des transects avec les deux indicateurs EPR et LRR */
+const coucheTransects = L.geoJSON(null, {
+    style: {
+        color: "#245b9e",
+        weight: 1,
+        opacity: 0.65
+    },
+    onEachFeature: function (feature, layer) {
+        const p = feature.properties || {};
+        layer.bindPopup(
+            "<b>Transect :</b> " + (p.transect_id ?? "N/A") +
+            "<br><b>Période :</b> " + (p.annee_debut ?? "?") + "–" + (p.annee_fin ?? "?") +
+            "<br><b>NSM :</b> " + (typeof p.NSM_m === "number" ? p.NSM_m.toFixed(2) + " m" : "N/D") +
+            "<br><b>EPR :</b> " + (typeof p.EPR_m_an === "number" ? p.EPR_m_an.toFixed(3) + " m/an" : "N/D") +
+            " — " + (p.Classe_EPR || "Non classé") +
+            "<br><b>LRR :</b> " + (typeof p.LRR_m_an === "number" ? p.LRR_m_an.toFixed(3) + " m/an" : "N/D") +
+            " — " + (p.Classe_LRR || "Non classé") +
+            "<br><b>Observations :</b> " + (p.nb_observations ?? "N/D")
+        );
+    }
+});
+
 /* Décompression des fichiers GeoJSON compressés en GZIP */
 async function lireGeoJSONGzip(reponse) {
     if (!("DecompressionStream" in window)) {
@@ -83,12 +105,12 @@ async function lireGeoJSONGzip(reponse) {
     return JSON.parse(texte);
 }
 
-async function chargerCouche(url, couche, nom) {
+async function chargerCouche(url, couche, nom, visible = true) {
     const reponse = await fetch(url);
     if (!reponse.ok) throw new Error(nom + " : HTTP " + reponse.status);
     const donnees = await lireGeoJSONGzip(reponse);
     couche.addData(donnees);
-    couche.addTo(map);
+    if (visible) couche.addTo(map);
     console.log(nom + " : " + donnees.features.length + " entités chargées.");
     return donnees.features.length;
 }
@@ -100,7 +122,8 @@ const fonds = {
 
 const couchesThematique = {
     "Classification EPR (m/an)": couchesEPR,
-    "Classification LRR (m/an)": couchesLRR
+    "Classification LRR (m/an)": couchesLRR,
+    "Transects EPR + LRR": coucheTransects
 };
 
 L.control.layers(fonds, couchesThematique, { collapsed: false }).addTo(map);
@@ -114,15 +137,17 @@ const status = document.getElementById("map-status");
 
 Promise.all([
     chargerCouche("data/Classification_EPR_Langue_Barbarie_WGS84.geojson.gz", couchesEPR, "Classification EPR"),
-    chargerCouche("data/Classification_LRR_Langue_Barbarie_WGS84.geojson.gz", couchesLRR, "Classification LRR")
-]).then(([nEPR, nLRR]) => {
+    chargerCouche("data/Classification_LRR_Langue_Barbarie_WGS84.geojson.gz", couchesLRR, "Classification LRR"),
+    chargerCouche("data/Transects_EPR_LRR.geojson.gz", coucheTransects, "Transects EPR + LRR", false)
+]).then(([nEPR, nLRR, nTransects]) => {
     if (status) status.textContent =
-        "Données chargées : " + nEPR + " transects EPR et " + nLRR +
-        " transects LRR. Activez ou désactivez les couches avec le contrôle en haut à droite.";
+        "Données chargées : " + nEPR + " transects EPR, " + nLRR +
+        " transects LRR et " + nTransects +
+        " transects combinant EPR et LRR. Activez ou désactivez les couches avec le contrôle en haut à droite.";
 }).catch(erreur => {
     console.error(erreur);
     if (status) status.textContent =
-        "Carte de base chargée. Importez les deux fichiers .geojson.gz dans data/. Erreur : " + erreur.message;
+        "Une couche de données n'a pas pu être chargée. Vérifiez les fichiers .geojson.gz dans data/. Erreur : " + erreur.message;
 });
 
 setTimeout(() => map.invalidateSize(), 300);
