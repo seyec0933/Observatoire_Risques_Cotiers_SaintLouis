@@ -16,7 +16,7 @@ Adresse prévue : **seyec0933@gmail.com**.
 2. Dans Supabase > Authentication > Providers > Google, activez Google et renseignez le Client ID et le Client Secret.
 3. Dans Google Cloud, ajoutez comme URI de redirection autorisée l'URL de rappel affichée par Supabase (généralement `https://<project-ref>.supabase.co/auth/v1/callback`).
 4. Dans Supabase > Authentication > URL Configuration, ajoutez l'URL GitHub Pages de l'observatoire aux URL autorisées.
-5. Enregistrez, puis cliquez sur « Continuer avec Google » et choisissez **seyec0933@gmail.com**.
+5. Pour la toute première connexion Google, autorisez temporairement les nouvelles inscriptions dans Supabase (Authentication > Settings), puis cliquez sur « Continuer avec Google » et choisissez **seyec0933@gmail.com**. Après avoir attribué le rôle administrateur à ce compte, désactivez les inscriptions publiques. Les comptes suivants devront être invités par un administrateur.
 6. Après la première connexion, le compte est créé comme observateur. Dans Supabase > Authentication > Users, copiez son UUID et exécutez dans SQL Editor :
 
 ```sql
@@ -31,14 +31,15 @@ Vérifiez qu'une seule ligne a été modifiée. Ne partagez jamais le Client Sec
 ## Mise en service Supabase
 
 1. Créer un projet Supabase.
-2. Dans **Authentication > Settings**, désactiver les inscriptions publiques.
+2. Dans **Authentication > Settings**, autoriser temporairement les nouvelles inscriptions uniquement pour créer le compte Google administrateur initial.
 3. Dans **SQL Editor**, exécuter tout le fichier `supabase/schema.sql`.
 4. Dans **Project Settings > API**, copier le Project URL et la clé publique `anon/publishable`.
 5. Remplacer les valeurs fictives dans `auth-config.js`. Ne jamais y mettre la clé `service_role`.
 6. Dans **Authentication > URL Configuration**, autoriser l'URL GitHub Pages de l'observatoire comme site et URL de redirection.
 7. Créer le premier compte administrateur dans **Authentication > Users** (invitation ou création).
 8. Récupérer son UUID et l'inscrire comme administrateur dans SQL Editor :
-   `insert into public.profiles (id, full_name, role) values ('UUID-ADMIN', 'Nom administrateur', 'administrateur');`
+   `update public.profiles set role = 'administrateur', full_name = 'Administrateur principal' where id = 'UUID-ADMIN';`
+9. Désactiver ensuite les inscriptions publiques dans **Authentication > Settings**.
 
 ## Déployer la fonction sécurisée de création de comptes
 
