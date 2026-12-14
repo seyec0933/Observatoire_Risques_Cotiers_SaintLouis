@@ -524,3 +524,60 @@ footer p {
 .synthesis-button:hover { background: #0c4a6e; }
 .synthesis-button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 .synthesis-status { font-size: 12px; color: #075985; margin-bottom: 10px; }
+
+
+/* 18. ORGANISATION GENERALE DE L'APPLICATION */
+:root {
+    --bleu-marin: #083344;
+    --bleu-principal: #075985;
+    --bleu-clair: #e0f2fe;
+    --fond-app: #f1f5f9;
+}
+.header {
+    background: linear-gradient(120deg, #062b3a 0%, #075985 55%, #0284c7 100%);
+    padding: 34px 20px;
+}
+.header-content { max-width: 1200px; margin: 0 auto; }
+.header h1 { letter-spacing: .2px; }
+.navigation {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .15);
+}
+.navigation a { padding: 7px 10px; border-radius: 5px; }
+.navigation a:hover { background: rgba(255,255,255,.10); text-decoration: none; }
+main { max-width: 1400px; }
+.section { margin-bottom: 24px; }
+.section > h2 { padding-bottom: 9px; border-bottom: 2px solid #e0f2fe; }
+#map {
+    height: min(70vh, 720px);
+    min-height: 480px;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 5px 18px rgba(15, 23, 42, .10);
+}
+.dashboard-section { margin-top: 24px; }
+.subsection-title { color: #075985; font-size: 20px; margin-bottom: 5px; }
+.dashboard { margin-top: 12px; }
+.stat-card { border-top: 3px solid #0284c7; box-shadow: 0 2px 6px rgba(15,23,42,.04); }
+.timeline-panel, .ndvi-panel, .synthesis-panel { box-shadow: 0 2px 7px rgba(15,23,42,.04); }
+.leaflet-control-layers {
+    max-height: 55vh;
+    overflow-y: auto;
+}
+.controle-opacite-fond { margin-top: 10px !important; }
+footer { margin-top: 25px; }
+@media (max-width: 768px) {
+    .navigation { position: relative; gap: 7px; }
+    .navigation a { padding: 6px 8px; }
+    main { padding: 12px; }
+    .section { padding: 18px; }
+    #map { min-height: 420px; height: 62vh; }
+}
+@media (max-width: 480px) {
+    .header h1 { font-size: 21px; }
+    .header p { font-size: 14px; }
+    .navigation { justify-content: flex-start; }
+    .navigation a { font-size: 12px; }
+    #map { min-height: 380px; height: 58vh; }
+}
