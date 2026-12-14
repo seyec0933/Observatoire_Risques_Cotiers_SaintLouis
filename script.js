@@ -77,6 +77,23 @@ const coucheLRR = L.geoJSON(null, {
     style: styleParClasse("Classe_LRR"),
     onEachFeature: popupClassification("Classe_LRR", "LRR_m_an", "LRR")
 });
+ 
+/* Points de calcul EPR/LRR */
+const couchePointsEPRLRR = L.geoJSON(null, {
+    pointToLayer: function(feature, latlng) {
+        return L.circleMarker(latlng, {
+            radius: 4, color: "#542788", weight: 1,
+            fillColor: "#8073ac", fillOpacity: 0.75
+        });
+    },
+    onEachFeature: function(feature, layer) {
+        const p = feature.properties || {};
+        const lignes = Object.entries(p).slice(0, 18).map(([k,v]) =>
+            "<br><b>" + String(k) + " :</b> " + String(v ?? "N/D")
+        ).join("");
+        layer.bindPopup("<b>Point EPR / LRR</b>" + lignes);
+    }
+});
 
 const couleursVulnerabilite = {
     "Faible": "#1a9850",
@@ -215,6 +232,8 @@ const fonds = {
 const couchesThematiques = {
     "Classification EPR (m/an)": coucheEPR,
     "Classification LRR (m/an)": coucheLRR,
+    "Classification EPR (m/an)": coucheEPR,
+    "Points de calcul EPR / LRR": couchePointsEPRLRR,
     "Vulnérabilité côtière (EPR + ΔNDVI)": coucheVulnerabilite,
     "Transects EPR + LRR": coucheTransects,
     "Trait de côte 2015": couchesTraitsCote[2015],
@@ -749,7 +768,9 @@ if (resetFilters) resetFilters.addEventListener("click", () => {
 async function demarrerChargement() {
     if (status) status.textContent = "Chargement des données géographiques privées…";
     const tasks = [
+        {name:"Classification EPR", run:() => chargerCouche("Classification_EPR_Langue_Barbarie.geojson", coucheEPR, "Classification EPR")},
         {name:"Classification LRR", run:() => chargerCouche("Classification_LRR_Langue_Barbarie.geojson", coucheLRR, "Classification LRR")},
+        {name:"Points de calcul EPR / LRR", run:() => chargerCouche("Points_EPR_LRR.geojson", couchePointsEPRLRR, "Points de calcul EPR / LRR")},
         {name:"Rasters NDVI et végétation", run:() => chargerCoucheNDVI()}
     ];
     for (let year=2015; year<=2025; year++) {
@@ -778,7 +799,7 @@ async function demarrerChargement() {
     const successes = results.filter(r => r.status === "fulfilled").length;
     if (status) {
         status.textContent = successes === tasks.length
-            ? "Couches disponibles chargées depuis le stockage privé. Les couches EPR, transects combinés et vulnérabilité restent à transférer. "+lines.join(" | ")
+            ? "Couches disponibles chargées depuis le stockage privé. Les transects combinés et la couche de vulnérabilité restent à produire ou à transférer. "+lines.join(" | ")
             : "Chargement partiel des données privées. "+lines.join(" | ");
     }
 }
