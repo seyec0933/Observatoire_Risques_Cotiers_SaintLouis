@@ -8,6 +8,26 @@
 
 La carte publique n'est pas bloquée par la connexion. Les espaces privés ne s'affichent qu'après vérification du rôle dans Supabase.
 
+## Connexion Google de l'administrateur principal
+
+Adresse prévue : **seyec0933@gmail.com**.
+
+1. Dans Google Cloud Console, créez un client OAuth de type « Application Web ».
+2. Dans Supabase > Authentication > Providers > Google, activez Google et renseignez le Client ID et le Client Secret.
+3. Dans Google Cloud, ajoutez comme URI de redirection autorisée l'URL de rappel affichée par Supabase (généralement `https://<project-ref>.supabase.co/auth/v1/callback`).
+4. Dans Supabase > Authentication > URL Configuration, ajoutez l'URL GitHub Pages de l'observatoire aux URL autorisées.
+5. Enregistrez, puis cliquez sur « Continuer avec Google » et choisissez **seyec0933@gmail.com**.
+6. Après la première connexion, le compte est créé comme observateur. Dans Supabase > Authentication > Users, copiez son UUID et exécutez dans SQL Editor :
+
+```sql
+update public.profiles
+set role = 'administrateur', full_name = 'Administrateur principal'
+where id = 'UUID_DU_COMPTE_GOOGLE'
+  and lower((select email from auth.users where id = public.profiles.id)) = 'seyec0933@gmail.com';
+```
+
+Vérifiez qu'une seule ligne a été modifiée. Ne partagez jamais le Client Secret Google ni la clé `service_role`.
+
 ## Mise en service Supabase
 
 1. Créer un projet Supabase.
