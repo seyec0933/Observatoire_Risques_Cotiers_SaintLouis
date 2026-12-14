@@ -136,6 +136,19 @@
                     </label>
                     <button type="button" id="reset-filters" class="reset-button">Réinitialiser les filtres</button>
                 </div>
+                <div class="chart-panel">
+                    <h3>Répartition des classes de dynamique côtière</h3>
+                    <p class="chart-caption">Nombre de transects par classe, calculé à partir des couches chargées.</p>
+                    <canvas id="chart-classes" role="img" aria-label="Graphique comparant les effectifs des classes EPR et LRR"></canvas>
+                </div>
+                <div class="transect-search">
+                    <label for="transect-search-input">Rechercher un transect par identifiant</label>
+                    <div class="search-row">
+                        <input id="transect-search-input" type="search" placeholder="Ex. : 125" autocomplete="off">
+                        <button type="button" id="transect-search-button" class="reset-button">Rechercher</button>
+                    </div>
+                    <p id="transect-search-result" class="search-result" aria-live="polite">Saisissez un identifiant pour localiser un transect.</p>
+                </div>
                 <div class="legend-grid">
                     <div><h4>Légende EPR</h4><ul id="legend-epr" class="dynamic-legend"></ul></div>
                     <div><h4>Légende LRR</h4><ul id="legend-lrr" class="dynamic-legend"></ul></div>
@@ -241,6 +254,7 @@
 
     <!-- Bibliothèque JavaScript Leaflet -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
     <!-- Code JavaScript du projet -->
     <script src="script.js"></script>
