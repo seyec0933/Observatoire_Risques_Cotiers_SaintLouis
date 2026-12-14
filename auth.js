@@ -25,7 +25,7 @@ function loadObservatoryApp(){
   if(result.error)throw new Error('Fichier privé '+clean+' : '+result.error.message);
   return new Response(result.data);
  };
- const app=document.createElement('script');app.src='script.js';app.defer=true;
+ const app=document.createElement('script');app.src='script.js?v=20261214-fix1';app.defer=true;
  app.onerror=()=>say('Impossible de charger l’application cartographique.','error');
  document.body.appendChild(app);
 }
