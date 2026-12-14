@@ -197,6 +197,81 @@ const couchesThematiques = {
 };
 
 L.control.layers(fonds, couchesThematiques, { collapsed: false }).addTo(map);
+
+/* Navigation temporelle : une seule année est affichée à la fois */
+const curseurAnnee = document.getElementById("shoreline-slider");
+const etiquetteAnnee = document.getElementById("shoreline-year");
+const descriptionAnnee = document.getElementById("shoreline-description");
+const boutonLecture = document.getElementById("shoreline-play");
+let minuterieEvolution = null;
+
+function afficherAnneeTraitCote(annee) {
+    const anneeChoisie = Math.max(2015, Math.min(2025, Number(annee)));
+    for (let anneeCourante = 2015; anneeCourante <= 2025; anneeCourante++) {
+        const couche = couchesTraitsCote[anneeCourante];
+        if (map.hasLayer(couche)) map.removeLayer(couche);
+    }
+
+    const coucheChoisie = couchesTraitsCote[anneeChoisie];
+    if (coucheChoisie && coucheChoisie.getLayers().length > 0) {
+        coucheChoisie.addTo(map);
+    }
+
+    if (curseurAnnee) curseurAnnee.value = String(anneeChoisie);
+    if (etiquetteAnnee) etiquetteAnnee.textContent = String(anneeChoisie);
+    if (descriptionAnnee) {
+        const disponible = coucheChoisie && coucheChoisie.getLayers().length > 0;
+        descriptionAnnee.textContent = disponible
+            ? "Année affichée : " + anneeChoisie
+            : "Trait de côte " + anneeChoisie + " en attente de chargement.";
+    }
+}
+
+function arreterLectureEvolution() {
+    if (minuterieEvolution !== null) {
+        window.clearInterval(minuterieEvolution);
+        minuterieEvolution = null;
+    }
+    if (boutonLecture) {
+        boutonLecture.textContent = "▶ Lire l'évolution";
+        boutonLecture.setAttribute("aria-pressed", "false");
+    }
+}
+
+function demarrerLectureEvolution() {
+    if (!curseurAnnee) return;
+    arreterLectureEvolution();
+    if (Number(curseurAnnee.value) >= 2025) curseurAnnee.value = "2015";
+    afficherAnneeTraitCote(curseurAnnee.value);
+    if (boutonLecture) {
+        boutonLecture.textContent = "Ⅱ Mettre en pause";
+        boutonLecture.setAttribute("aria-pressed", "true");
+    }
+    minuterieEvolution = window.setInterval(() => {
+        const prochaineAnnee = Number(curseurAnnee.value) + 1;
+        if (prochaineAnnee > 2025) {
+            arreterLectureEvolution();
+            return;
+        }
+        afficherAnneeTraitCote(prochaineAnnee);
+        if (prochaineAnnee === 2025) arreterLectureEvolution();
+    }, 1200);
+}
+
+if (curseurAnnee) {
+    curseurAnnee.addEventListener("input", () => {
+        arreterLectureEvolution();
+        afficherAnneeTraitCote(curseurAnnee.value);
+    });
+}
+if (boutonLecture) {
+    boutonLecture.addEventListener("click", () => {
+        if (minuterieEvolution !== null) arreterLectureEvolution();
+        else demarrerLectureEvolution();
+    });
+}
+
+
 L.control.scale({ imperial: false, metric: true }).addTo(map);
 
 L.marker([latitude, longitude])
@@ -434,6 +509,7 @@ async function demarrerChargement() {
     });
 
     actualiserTableauDeBord();
+    afficherAnneeTraitCote(curseurAnnee ? curseurAnnee.value : 2025);
 
     const nbReussites = resultats.filter(r => r.status === "fulfilled").length;
 
