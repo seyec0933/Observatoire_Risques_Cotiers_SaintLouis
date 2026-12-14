@@ -78,6 +78,36 @@ const coucheLRR = L.geoJSON(null, {
     onEachFeature: popupClassification("Classe_LRR", "LRR_m_an", "LRR")
 });
 
+const couleursVulnerabilite = {
+    "Faible": "#1a9850",
+    "Modérée": "#a6d96a",
+    "Élevée": "#fdae61",
+    "Très élevée": "#d73027",
+    "Non déterminée": "#777777"
+};
+const coucheVulnerabilite = L.geoJSON(null, {
+    style: function(feature) {
+        const p = feature.properties || {};
+        return {
+            color: couleursVulnerabilite[p.Classe_vulnerabilite] || "#777777",
+            weight: 2.5,
+            opacity: 0.95
+        };
+    },
+    onEachFeature: function(feature, layer) {
+        const p = feature.properties || {};
+        const fmt = v => Number.isFinite(Number(v)) ? Number(v).toFixed(3) : "N/D";
+        layer.bindPopup(
+            "<b>Transect vulnérabilité :</b> " + (p.transect_id ?? p.id ?? "N/D") +
+            "<br><b>Classe :</b> " + (p.Classe_vulnerabilite || "Non déterminée") +
+            "<br><b>Indice :</b> " + fmt(p.Indice_vulnerabilite) +
+            "<br><b>EPR :</b> " + fmt(p.EPR_utilise_m_an) + " m/an" +
+            "<br><b>ΔNDVI moyen :</b> " + fmt(p.Delta_NDVI_moyen) +
+            "<br><b>Évolution végétation :</b> " + (p.Evolution_vegetation || "N/D")
+        );
+    }
+});
+
 /* Couche combinée : transects portant les indicateurs EPR et LRR */
 const coucheTransects = L.geoJSON(null, {
     style: {
@@ -185,6 +215,7 @@ const fonds = {
 const couchesThematiques = {
     "Classification EPR (m/an)": coucheEPR,
     "Classification LRR (m/an)": coucheLRR,
+    "Vulnérabilité côtière (EPR + ΔNDVI)": coucheVulnerabilite,
     "Transects EPR + LRR": coucheTransects,
     "Trait de côte 2015": couchesTraitsCote[2015],
     "Trait de côte 2016": couchesTraitsCote[2016],
@@ -642,6 +673,7 @@ async function demarrerChargement() {
     const chargements = [
         chargerCouche("data/Classification_EPR_Langue_Barbarie_WGS84.geojson.gz", coucheEPR, "Classification EPR"),
         chargerCouche("data/Classification_LRR_Langue_Barbarie_WGS84.geojson.gz", coucheLRR, "Classification LRR"),
+        chargerCouche("data/Vulnerabilite_Langue_Barbarie_2015_2025.geojson", coucheVulnerabilite, "Vulnérabilité côtière", false),
         chargerCouche("data/Transects_EPR_LRR.geojson.gz", coucheTransects, "Transects EPR + LRR", false),
         chargerCoucheNDVI()
     ];
@@ -654,7 +686,7 @@ async function demarrerChargement() {
     }
 
     const resultats = await Promise.allSettled(chargements);
-    const noms = ["EPR", "LRR", "Transects EPR + LRR"];
+    const noms = ["EPR", "LRR", "Transects EPR + LRR", "Vulnérabilité côtière"];
     for (let annee = 2015; annee <= 2025; annee++) noms.push("Trait de côte " + annee);
     noms.push("NDVI 2025");
     const lignes = [];
