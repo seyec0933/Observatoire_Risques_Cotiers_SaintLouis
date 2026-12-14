@@ -196,7 +196,98 @@ const couchesThematiques = {
     "Trait de côte 2025": couchesTraitsCote[2025]
 };
 
-L.control.layers(fonds, couchesThematiques, { collapsed: false }).addTo(map);
+const controleCouches = L.control.layers(fonds, couchesThematiques, { collapsed: false }).addTo(map);
+
+
+/* Raster NDVI 2025 : lecture du GeoTIFF et rendu dans Leaflet */
+let coucheNDVI = null;
+const urlNDVI = "data/NDVI_Langue_Barbarie_2025_Complet.tif";
+
+function couleurNDVI(valeur) {
+    const stops = [
+        { v: -1.0, c: [140, 81, 10] },
+        { v: -0.2, c: [216, 179, 101] },
+        { v:  0.0, c: [246, 232, 195] },
+        { v:  0.2, c: [199, 234, 229] },
+        { v:  0.5, c: [90, 180, 172] },
+        { v:  0.8, c: [1, 102, 94] },
+        { v:  1.0, c: [0, 68, 45] }
+    ];
+    const v = Math.max(-1, Math.min(1, valeur));
+    let i = 0;
+    while (i < stops.length - 2 && v > stops[i + 1].v) i++;
+    const a = stops[i], b = stops[i + 1];
+    const t = (v - a.v) / (b.v - a.v);
+    const rgb = a.c.map((canal, index) => Math.round(canal + (b.c[index] - canal) * t));
+    return "rgb(" + rgb.join(",") + ")";
+}
+
+async function chargerCoucheNDVI() {
+    const etiquette = document.getElementById("ndvi-status");
+    const curseurOpacite = document.getElementById("ndvi-opacity");
+    const valeurOpacite = document.getElementById("ndvi-opacity-value");
+
+    try {
+        if (typeof parseGeoraster !== "function" || typeof GeoRasterLayer === "undefined") {
+            throw new Error("Les bibliothèques de lecture GeoTIFF ne sont pas disponibles.");
+        }
+
+        if (etiquette) etiquette.textContent = "Téléchargement du GeoTIFF…";
+        const reponse = await fetch(urlNDVI);
+        if (!reponse.ok) {
+            throw new Error("Téléchargement impossible (HTTP " + reponse.status + ").");
+        }
+
+        const georaster = await parseGeoraster(await reponse.arrayBuffer());
+        if (!georaster || !georaster.values || !georaster.values.length) {
+            throw new Error("Le GeoTIFF ne contient pas de bande raster exploitable.");
+        }
+
+        const noData = georaster.noDataValue;
+        const minimum = georaster.mins && Number(georaster.mins[0]);
+        const maximum = georaster.maxs && Number(georaster.maxs[0]);
+        const facteurEchelle = Number.isFinite(maximum) && Math.abs(maximum) > 1.5 ? 10000 : 1;
+
+        coucheNDVI = new GeoRasterLayer({
+            georaster: georaster,
+            opacity: curseurOpacite ? Number(curseurOpacite.value) / 100 : 0.75,
+            resolution: 256,
+            pixelValuesToColorFn: function (valeurs) {
+                const valeurBrute = valeurs && Number(valeurs[0]);
+                if (!Number.isFinite(valeurBrute) || (noData !== null && noData !== undefined && valeurBrute === noData)) {
+                    return "rgba(0,0,0,0)";
+                }
+                const valeur = valeurBrute / facteurEchelle;
+                if (valeur < -1.05 || valeur > 1.05) return "rgba(0,0,0,0)";
+                return couleurNDVI(valeur);
+            }
+        });
+
+        coucheNDVI.addTo(map);
+        controleCouches.addOverlay(coucheNDVI, "NDVI 2025");
+        if (etiquette) {
+            etiquette.textContent = "NDVI 2025 chargé" +
+                (Number.isFinite(minimum) && Number.isFinite(maximum)
+                    ? " (valeurs raster : " + minimum.toFixed(3) + " à " + maximum.toFixed(3) + ")"
+                    : "");
+        }
+
+        if (curseurOpacite) {
+            curseurOpacite.addEventListener("input", function () {
+                const opacite = Number(curseurOpacite.value) / 100;
+                if (coucheNDVI) coucheNDVI.setOpacity(opacite);
+                if (valeurOpacite) valeurOpacite.textContent = curseurOpacite.value + " %";
+            });
+        }
+
+        console.log("NDVI 2025 chargé.", georaster);
+        return true;
+    } catch (erreur) {
+        console.error("Erreur de chargement du NDVI :", erreur);
+        if (etiquette) etiquette.textContent = "NDVI indisponible : " + erreur.message;
+        throw erreur;
+    }
+}
 
 /* Navigation temporelle : une seule année est affichée à la fois */
 const curseurAnnee = document.getElementById("shoreline-slider");
@@ -484,7 +575,8 @@ async function demarrerChargement() {
     const chargements = [
         chargerCouche("data/Classification_EPR_Langue_Barbarie_WGS84.geojson.gz", coucheEPR, "Classification EPR"),
         chargerCouche("data/Classification_LRR_Langue_Barbarie_WGS84.geojson.gz", coucheLRR, "Classification LRR"),
-        chargerCouche("data/Transects_EPR_LRR.geojson.gz", coucheTransects, "Transects EPR + LRR", false)
+        chargerCouche("data/Transects_EPR_LRR.geojson.gz", coucheTransects, "Transects EPR + LRR", false),
+        chargerCoucheNDVI()
     ];
 
     for (let annee = 2015; annee <= 2025; annee++) {
@@ -497,11 +589,12 @@ async function demarrerChargement() {
     const resultats = await Promise.allSettled(chargements);
     const noms = ["EPR", "LRR", "Transects EPR + LRR"];
     for (let annee = 2015; annee <= 2025; annee++) noms.push("Trait de côte " + annee);
+    noms.push("NDVI 2025");
     const lignes = [];
 
     resultats.forEach((resultat, index) => {
         if (resultat.status === "fulfilled") {
-            lignes.push(noms[index] + " : " + resultat.value + " entités chargées");
+            lignes.push(noms[index] + (noms[index] === "NDVI 2025" ? " : raster chargé" : " : " + resultat.value + " entités chargées"));
         } else {
             console.error("Erreur " + noms[index] + " :", resultat.reason);
             lignes.push(noms[index] + " : ERREUR (" + resultat.reason.message + ")");
@@ -514,7 +607,7 @@ async function demarrerChargement() {
     const nbReussites = resultats.filter(r => r.status === "fulfilled").length;
 
     if (status) {
-        status.textContent = nbReussites === 14
+        status.textContent = nbReussites === 15
             ? "Toutes les données sont chargées. " + lignes.join(" | ") + "."
             : "Chargement partiel des données. " + lignes.join(" | ");
     }
