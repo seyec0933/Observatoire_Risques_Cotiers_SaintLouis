@@ -214,6 +214,24 @@ async function chargerCouche(url, couche, nom, visible = true) {
     }
 
     const donnees = await lireGeoJSONGzip(reponse);
+
+    // Les GeoJSON EPR/LRR/points ont été produits en UTM 28N (EPSG:32628).
+    // Leaflet attend des coordonnées géographiques WGS84 : reprojection à l'affichage.
+    const crsDeclare = String(donnees.crs?.properties?.name || donnees.crs?.name || "").toUpperCase();
+    const sourceGeographique = /4326|CRS84|WGS.?84/.test(crsDeclare);
+    const sourceCRS = sourceGeographique ? "EPSG:4326" : "EPSG:32628";
+    if (sourceCRS === "EPSG:32628") {
+        if (typeof proj4 !== "function") {
+            throw new Error(nom + " : reprojection EPSG:32628 impossible (proj4.js non chargé).");
+        }
+        proj4.defs("EPSG:32628", "+proj=utm +zone=28 +datum=WGS84 +units=m +no_defs +type=crs");
+        couche.options.coordsToLatLng = function(coords) {
+            const xy = proj4("EPSG:32628", "EPSG:4326", [coords[0], coords[1]]);
+            return L.latLng(xy[1], xy[0], coords.length > 2 ? coords[2] : undefined);
+        };
+    } else {
+        couche.options.coordsToLatLng = L.GeoJSON.coordsToLatLng;
+    }
     couche.addData(donnees);
 
     if (visible) couche.addTo(map);
@@ -841,6 +859,7 @@ async function demarrerChargement() {
         {name:"Classification EPR", run:() => chargerCouche("Classification_EPR_Langue_Barbarie.geojson", coucheEPR, "Classification EPR")},
         {name:"Classification LRR", run:() => chargerCouche("Classification_LRR_Langue_Barbarie.geojson", coucheLRR, "Classification LRR")},
         {name:"Points de calcul EPR / LRR", run:() => chargerCouche("Points_EPR_LRR.geojson", couchePointsEPRLRR, "Points de calcul EPR / LRR")},
+        {name:"Vulnérabilité côtière EPR + ΔNDVI", run:() => chargerCouche("Vulnerabilite_Langue_Barbarie_2015_2025.geojson", coucheVulnerabilite, "Vulnérabilité côtière EPR + ΔNDVI")},
         {name:"Rasters NDVI et végétation", run:() => chargerCoucheNDVI()}
     ];
     for (let year=2015; year<=2025; year++) {
@@ -875,7 +894,7 @@ async function demarrerChargement() {
             + "Transects EPR/LRR appariés par identifiant : " + fusion.count
             + " ; géométries différentes : " + fusion.geometriesDifferentes
             + " ; doublons ignorés (EPR/LRR) : " + fusion.doublonsEPR + "/" + fusion.doublonsLRR
-            + ". La couche de vulnérabilité reste indisponible tant que son GeoJSON validé n'est pas transféré. "
+            + ". Vérifiez les lignes d'état ci-dessous pour chaque couche, notamment le transfert du GeoJSON de vulnérabilité. "
             + lines.join(" | ");
     }
 }
