@@ -155,6 +155,23 @@
                 </div>
             </div>
 
+            <section class="timeline-panel" aria-label="Navigation temporelle des traits de côte">
+                <div class="timeline-heading">
+                    <div>
+                        <h3>Évolution du trait de côte (2015–2025)</h3>
+                        <p>Déplacez le curseur pour afficher le trait de côte d'une année.</p>
+                    </div>
+                    <output id="shoreline-year" for="shoreline-slider">2025</output>
+                </div>
+                <label class="sr-only" for="shoreline-slider">Année du trait de côte</label>
+                <input id="shoreline-slider" type="range" min="2015" max="2025" step="1" value="2025">
+                <div class="timeline-years"><span>2015</span><span>2020</span><span>2025</span></div>
+                <div class="timeline-actions">
+                    <button type="button" id="shoreline-play" class="reset-button" aria-pressed="false">▶ Lire l'évolution</button>
+                    <span id="shoreline-description" aria-live="polite">Année affichée : 2025</span>
+                </div>
+            </section>
+
             <div id="map"></div>
 
             <p id="map-status" class="map-status">
