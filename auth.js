@@ -20,7 +20,7 @@ function loadObservatoryApp(){
  appLoaded=true;
  window.observatoirePrivateFile=async function(path){
   if(!activeUser)throw new Error('Connexion requise pour télécharger les données.');
-  const clean=String(path).replace(/^data\\//,'');
+  const clean=String(path).startsWith("data/") ? String(path).slice(5) : String(path);
   const result=await db.storage.from('observatoire-prive').download(clean);
   if(result.error)throw new Error('Fichier privé '+clean+' : '+result.error.message);
   return new Response(result.data);
