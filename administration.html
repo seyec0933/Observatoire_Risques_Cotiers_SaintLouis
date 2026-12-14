@@ -1,19 +1,38 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title Administration | Observatoire des risques côtiers</title><link rel="stylesheet" href="style.css">
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Administration | Observatoire des risques côtiers</title>
 <style>
-body{min-height:100vh;background:#f1f5f9}.admin-head{background:linear-gradient(120deg,#082f49,#075985);color:white;padding:25px}.admin-head>div,main{max-width:1050px;margin:auto}.admin-head a{color:white}.admin-main{max-width:1050px;margin:28px auto;padding:0 16px}.card{background:white;border:1px solid #dbeafe;border-radius:12px;padding:22px;margin:16px 0}.hidden{display:none!important}.form{display:grid;gap:9px;max-width:460px}.form input,.form select{padding:11px;border:1px solid #cbd5e1;border-radius:7px}.btn{background:#075985;color:white;border:0;border-radius:7px;padding:11px 15px;cursor:pointer;font-weight:bold}.status{min-height:22px}.error{color:#b91c1c}.success{color:#166534}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #e2e8f0;padding:9px;text-align:left}th{background:#e0f2fe}
-</style></head><body>
-<header class="admin-head"><div><h1>Administration de l’observatoire</h1><p>Accès réservé aux administrateurs autorisés</p><a href="index.html">← Retour à l’observatoire</a></div></header>
+*{box-sizing:border-box}html,body{margin:0!important;padding:0!important;min-height:100%;font-family:Arial,Helvetica,sans-serif;background:#f1f5f9!important;color:#1e293b!important;line-height:1.5}
+.admin-head{display:block!important;background:linear-gradient(120deg,#082f49,#075985)!important;color:#fff!important;padding:26px 20px}
+.admin-head>div{max-width:1050px;margin:auto}.admin-head h1{margin:0 0 8px;font-size:clamp(23px,4vw,32px)}.admin-head p{margin:0 0 10px}.admin-head a{color:#fff!important}
+.admin-main{display:block!important;width:100%;max-width:1050px;margin:26px auto!important;padding:0 16px 40px!important}
+.card{display:block;background:#fff!important;border:1px solid #dbeafe;border-radius:12px;padding:22px;margin:16px 0;box-shadow:0 2px 8px #0f172a0d}
+.hidden{display:none!important}.form{display:grid;gap:9px;max-width:460px}.form input,.form select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}
+.btn{background:#075985!important;color:#fff!important;border:0;border-radius:7px;padding:11px 15px;cursor:pointer;font-weight:bold}.btn:disabled{opacity:.6;cursor:wait}
+.status{min-height:22px}.error{color:#b91c1c}.success{color:#166534}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #e2e8f0;padding:9px;text-align:left}th{background:#e0f2fe}
+#admin-login h2,#admin-dashboard h2{margin-top:0;color:#075985}#admin-login p{color:#334155}
+</style>
+</head>
+<body>
+<header class="admin-head"><div><h1>Administration de l’observatoire</h1><p>Accès réservé aux administrateurs autorisés</p><a href="./index.html">← Retour à l’observatoire</a></div></header>
 <main class="admin-main">
 <section id="admin-login" class="card"><h2>Connexion administrateur</h2><p>Connectez-vous avec le compte auquel le rôle administrateur a été attribué.</p>
-<form id="admin-login-form" class="form"><label for="admin-email">Adresse e-mail</label><input id="admin-email" type="email" required autocomplete="username"><label for="admin-password">Mot de passe</label><input id="admin-password" type="password" required autocomplete="current-password"><button class="btn" id="admin-login-btn">Se connecter</button></form><p id="login-status" class="status" role="status"></p></section>
+<form id="admin-login-form" class="form"><label for="admin-email">Adresse e-mail</label><input id="admin-email" type="email" required autocomplete="username"><label for="admin-password">Mot de passe</label><input id="admin-password" type="password" required autocomplete="current-password"><button class="btn" id="admin-login-btn" type="submit">Se connecter</button></form><p id="login-status" class="status" role="status">Chargement du service de connexion…</p></section>
 <section id="admin-dashboard" class="hidden">
-<div class="card"><h2>Tableau de bord administrateur</h2><p id="admin-identity"></p><button id="admin-logout" class="btn">Se déconnecter</button></div>
-<div class="card"><h2>Inviter / créer un compte</h2><form id="invite-form" class="form"><label for="invite-name">Nom complet</label><input id="invite-name" required maxlength="120"><label for="invite-email">Adresse e-mail</label><input id="invite-email" type="email" required><label for="invite-role">Rôle</label><select id="invite-role"><option value="observateur">Observateur</option><option value="administrateur">Administrateur</option></select><button class="btn" id="invite-btn">Envoyer l’invitation</button></form><p id="admin-status" class="status"></p></div>
-<div class="card"><h2>Transfert des données cartographiques privées</h2><p>Sélectionnez les couches cartographiques à déposer dans le stockage privé.</p><input id="private-files" type="file" multiple><button class="btn" id="upload-btn">Transférer les fichiers</button><p id="upload-status" class="status"></p></div>
-<div class="card"><h2>Comptes enregistrés</h2><button id="refresh-users" class="btn">Actualiser</button><div class="table-wrap"><table><thead><tr><th>Nom</th><th>Rôle</th><th>Identifiant</th><th>Modifier le rôle</th></tr></thead><tbody id="users-table"></tbody></table></div></div>
+<div class="card"><h2>Tableau de bord administrateur</h2><p id="admin-identity"></p><button id="admin-logout" class="btn" type="button">Se déconnecter</button></div>
+<div class="card"><h2>Inviter / créer un compte</h2><form id="invite-form" class="form"><label for="invite-name">Nom complet</label><input id="invite-name" required maxlength="120"><label for="invite-email">Adresse e-mail</label><input id="invite-email" type="email" required><label for="invite-role">Rôle</label><select id="invite-role"><option value="observateur">Observateur</option><option value="administrateur">Administrateur</option></select><button class="btn" id="invite-btn" type="submit">Envoyer l’invitation</button></form><p id="admin-status" class="status"></p></div>
+<div class="card"><h2>Transfert des données cartographiques privées</h2><p>Sélectionnez les couches cartographiques à déposer dans le stockage privé.</p><input id="private-files" type="file" multiple><button class="btn" id="upload-btn" type="button">Transférer les fichiers</button><p id="upload-status" class="status"></p></div>
+<div class="card"><h2>Comptes enregistrés</h2><button id="refresh-users" class="btn" type="button">Actualiser</button><div class="table-wrap"><table><thead><tr><th>Nom</th><th>Rôle</th><th>Identifiant</th><th>Modifier le rôle</th></tr></thead><tbody id="users-table"></tbody></table></div></div>
 <div class="card"><h2>Historique des connexions et actions</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Détails</th></tr></thead><tbody id="audit-table"></tbody></table></div></div>
-</section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script><script src="storage-upload.js"></script><script src="auth-config.js"></script><script src="admin.js"></script>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
+<script src="./storage-upload.js"></script>
+<script src="./auth-config.js"></script>
+<script src="./admin.js"></script>
 </body></html>
