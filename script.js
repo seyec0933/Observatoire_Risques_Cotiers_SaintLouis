@@ -95,35 +95,7 @@ const couchePointsEPRLRR = L.geoJSON(null, {
     }
 });
 
-const couleursVulnerabilite = {
-    "Faible": "#1a9850",
-    "Modérée": "#a6d96a",
-    "Élevée": "#fdae61",
-    "Très élevée": "#d73027",
-    "Non déterminée": "#777777"
-};
-const coucheVulnerabilite = L.geoJSON(null, {
-    style: function(feature) {
-        const p = feature.properties || {};
-        return {
-            color: couleursVulnerabilite[p.Classe_vulnerabilite] || "#777777",
-            weight: 2.5,
-            opacity: 0.95
-        };
-    },
-    onEachFeature: function(feature, layer) {
-        const p = feature.properties || {};
-        const fmt = v => Number.isFinite(Number(v)) ? Number(v).toFixed(3) : "N/D";
-        layer.bindPopup(
-            "<b>Transect vulnérabilité :</b> " + (p.transect_id ?? p.id ?? "N/D") +
-            "<br><b>Classe :</b> " + (p.Classe_vulnerabilite || "Non déterminée") +
-            "<br><b>Indice :</b> " + fmt(p.Indice_vulnerabilite) +
-            "<br><b>EPR :</b> " + fmt(p.EPR_utilise_m_an) + " m/an" +
-            "<br><b>ΔNDVI moyen :</b> " + fmt(p.Delta_NDVI_moyen) +
-            "<br><b>Évolution végétation :</b> " + (p.Evolution_vegetation || "N/D")
-        );
-    }
-});
+/* Couche de vulnérabilité masquée ; fichier conservé dans le stockage privé. */
 
 /* Couche combinée : transects portant les indicateurs EPR et LRR */
 const coucheTransects = L.geoJSON(null, {
@@ -320,7 +292,6 @@ const couchesThematiques = {
     "Classification EPR (m/an)": coucheEPR,
     "Classification LRR (m/an)": coucheLRR,
     "Points de calcul EPR / LRR": couchePointsEPRLRR,
-    "Vulnérabilité côtière (EPR + ΔNDVI)": coucheVulnerabilite,
     "Transects EPR + LRR": coucheTransects,
     "Trait de côte 2015": couchesTraitsCote[2015],
     "Trait de côte 2016": couchesTraitsCote[2016],
@@ -859,7 +830,6 @@ async function demarrerChargement() {
         {name:"Classification EPR", run:() => chargerCouche("Classification_EPR_Langue_Barbarie.geojson", coucheEPR, "Classification EPR")},
         {name:"Classification LRR", run:() => chargerCouche("Classification_LRR_Langue_Barbarie.geojson", coucheLRR, "Classification LRR")},
         {name:"Points de calcul EPR / LRR", run:() => chargerCouche("Points_EPR_LRR.geojson", couchePointsEPRLRR, "Points de calcul EPR / LRR")},
-        {name:"Vulnérabilité côtière EPR + ΔNDVI", run:() => chargerCouche("Vulnerabilite_Langue_Barbarie_2015_2025.geojson", coucheVulnerabilite, "Vulnérabilité côtière EPR + ΔNDVI")},
         {name:"Rasters NDVI et végétation", run:() => chargerCoucheNDVI()}
     ];
     for (let year=2015; year<=2025; year++) {
@@ -894,7 +864,7 @@ async function demarrerChargement() {
             + "Transects EPR/LRR appariés par identifiant : " + fusion.count
             + " ; géométries différentes : " + fusion.geometriesDifferentes
             + " ; doublons ignorés (EPR/LRR) : " + fusion.doublonsEPR + "/" + fusion.doublonsLRR
-            + ". Vérifiez les lignes d'état ci-dessous pour chaque couche, notamment le transfert du GeoJSON de vulnérabilité. "
+            + ". Vérifiez les lignes d’état ci-dessous pour chaque couche. "
             + lines.join(" | ");
     }
 }
