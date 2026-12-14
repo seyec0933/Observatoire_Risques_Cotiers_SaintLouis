@@ -151,7 +151,7 @@ const couchesThematiques = {
     "Transects EPR + LRR": coucheTransects
 };
 
-L.control.layers(fonds, couchesThe matiques, { collapsed: false }).addTo(map);
+L.control.layers(fonds, couchesThematiques, { collapsed: false }).addTo(map);
 L.control.scale({ imperial: false, metric: true }).addTo(map);
 
 L.marker([latitude, longitude])
