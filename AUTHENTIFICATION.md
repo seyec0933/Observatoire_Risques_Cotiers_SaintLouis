@@ -1,28 +1,55 @@
-# Configuration de l'authentification
+# Sécurité et gestion des accès de l'Observatoire
 
-La carte et les couches publiques restent consultables sans compte. La connexion est réservée aux profils **observateur** et **administrateur**.
+## Fonctionnement des accès
 
-## Étapes d'activation
+- **Visiteur :** accès libre à la carte, aux couches et aux informations publiques.
+- **Observateur connecté :** accès à son espace privé.
+- **Administrateur connecté :** création/invitation des comptes, attribution des rôles et consultation de l'historique.
 
-1. Créer un projet sur Supabase.
-2. Dans **Authentication > Settings**, désactiver les inscriptions publiques. Les comptes seront invités/créés par l'administrateur.
-3. Dans **SQL Editor**, exécuter le fichier `supabase/schema.sql`.
-4. Dans **Project Settings > API**, copier l'URL du projet et la clé **anon/publishable**.
-5. Remplacer les valeurs fictives dans `auth-config.js`.
-6. Dans **Authentication > URL Configuration**, ajouter l'adresse GitHub Pages de l'observatoire aux URL autorisées et de redirection.
-7. Dans **Authentication > Users**, inviter les observateurs et l'administrateur.
-8. Pour chaque compte invité, récupérer son UUID et exécuter :
-   `insert into public.profiles (id, full_name, role) values ('UUID', 'Nom complet', 'observateur');`
-   Pour le compte administrateur, utiliser `administrateur`.
+La carte publique n'est pas bloquée par la connexion. Les espaces privés ne s'affichent qu'après vérification du rôle dans Supabase.
 
-## Mesures de sécurité
+## Mise en service Supabase
 
-- Ne jamais publier la clé `service_role` ou une clé secrète dans le dépôt.
-- La clé anon/publishable est conçue pour le navigateur, mais uniquement avec les politiques RLS activées.
-- Un utilisateur ne peut lire que son profil ; un administrateur peut gérer les profils.
-- Un compte sans rôle valide est automatiquement déconnecté.
-- Les visiteurs ne sont pas obligés de se connecter.
+1. Créer un projet Supabase.
+2. Dans **Authentication > Settings**, désactiver les inscriptions publiques.
+3. Dans **SQL Editor**, exécuter tout le fichier `supabase/schema.sql`.
+4. Dans **Project Settings > API**, copier le Project URL et la clé publique `anon/publishable`.
+5. Remplacer les valeurs fictives dans `auth-config.js`. Ne jamais y mettre la clé `service_role`.
+6. Dans **Authentication > URL Configuration**, autoriser l'URL GitHub Pages de l'observatoire comme site et URL de redirection.
+7. Créer le premier compte administrateur dans **Authentication > Users** (invitation ou création).
+8. Récupérer son UUID et l'inscrire comme administrateur dans SQL Editor :
+   `insert into public.profiles (id, full_name, role) values ('UUID-ADMIN', 'Nom administrateur', 'administrateur');`
 
-## Limite de cette première version
+## Déployer la fonction sécurisée de création de comptes
 
-Le module assure l'authentification et la vérification du rôle. Les formulaires d'ajout/validation d'observations ne sont pas encore développés. Toute future fonction réservée aux observateurs ou administrateurs devra être protégée côté base de données, et pas seulement masquée dans l'interface.
+La création d'utilisateurs nécessite une fonction serveur. La clé secrète Supabase ne doit jamais être intégrée au JavaScript du navigateur.
+
+Avec Supabase CLI, depuis le dossier local du projet :
+```bash
+supabase login
+supabase link --project-ref VOTRE_PROJECT_REF
+supabase functions deploy admin-create-user
+```
+
+La fonction utilise les secrets gérés par Supabase : `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`. Ne les copiez pas dans GitHub ou dans `auth-config.js`.
+
+Depuis **Espace observateur > Administration**, un administrateur peut inviter un utilisateur par e-mail et choisir son rôle. L'utilisateur reçoit un courriel d'invitation pour définir son mot de passe. L'administrateur peut également modifier le rôle d'un compte existant.
+
+## Fonctions présentes
+
+- Connexion par e-mail et mot de passe.
+- Vérification du profil et du rôle autorisé.
+- Déconnexion.
+- Demande de réinitialisation du mot de passe par e-mail.
+- Invitation/création de comptes par un administrateur via une Edge Function.
+- Changement du rôle observateur/administrateur.
+- Historique des connexions, déconnexions, invitations et changements de rôle (visible par l'administrateur).
+- Règles RLS sur les profils et le journal d'audit.
+
+## Limites et bonnes pratiques
+
+- L'interface privée est conditionnée par le rôle, et les données sensibles doivent aussi être protégées par RLS ou par des fonctions serveur. Masquer un panneau HTML ne constitue pas une protection suffisante.
+- Les couches géographiques actuellement publiques restent consultables par tous, conformément au fonctionnement demandé.
+- Les observations futures devront être stockées dans des tables avec politiques RLS spécifiques.
+- La réinitialisation du mot de passe dépend de la configuration des e-mails Supabase et des URL de redirection.
+- Pour renforcer la sécurité, activer la vérification e-mail, imposer des mots de passe robustes et activer l'authentification multifacteur si nécessaire.
