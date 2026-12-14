@@ -344,3 +344,33 @@ footer p {
     .map-tools label, .map-tools select { width: 100%; }
     .reset-button { width: 100%; }
 }
+
+
+/* 14. GRAPHIQUE STATISTIQUE ET RECHERCHE DE TRANSECT */
+.chart-panel, .transect-search {
+    margin-top: 22px;
+    padding: 18px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+}
+.chart-panel h3 { color: #075985; margin-bottom: 4px; }
+.chart-caption { color: #64748b; font-size: 12px; margin-bottom: 12px; }
+#chart-classes { width: 100%; max-height: 330px; }
+.transect-search label { display: block; color: #075985; font-weight: 700; margin-bottom: 8px; }
+.search-row { display: flex; gap: 8px; }
+.search-row input {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font: inherit;
+}
+.search-result { margin: 8px 0 0 !important; color: #475569; font-size: 13px; }
+@media (max-width: 600px) {
+    .search-row { flex-direction: column; }
+    .search-row .reset-button { width: 100%; }
+    .chart-panel, .transect-search { padding: 12px; }
+}
