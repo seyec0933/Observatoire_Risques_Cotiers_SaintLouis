@@ -722,9 +722,8 @@ async function demarrerChargement() {
     }
 
     const resultats = await Promise.allSettled(chargements);
-    const noms = ["EPR", "LRR", "Transects EPR + LRR", "Vulnérabilité côtière"];
+    const noms = ["EPR", "LRR", "Vulnérabilité côtière", "Transects EPR + LRR", "NDVI 2025"];
     for (let annee = 2015; annee <= 2025; annee++) noms.push("Trait de côte " + annee);
-    noms.push("NDVI 2025");
     const lignes = [];
 
     resultats.forEach((resultat, index) => {
@@ -742,7 +741,7 @@ async function demarrerChargement() {
     const nbReussites = resultats.filter(r => r.status === "fulfilled").length;
 
     if (status) {
-        status.textContent = nbReussites === 15
+        status.textContent = nbReussites === 16
             ? "Toutes les données sont chargées. " + lignes.join(" | ") + "."
             : "Chargement partiel des données. " + lignes.join(" | ");
     }
