@@ -115,46 +115,6 @@
                 fonds cartographiques disponibles.
             </p>
 
-            <div id="dashboard" class="dashboard" aria-live="polite">
-                <div class="dashboard-heading">
-                    <h3>Indicateurs des données chargées</h3>
-                    <span class="dashboard-note">Calculés automatiquement à partir des couches GeoJSON</span>
-                </div>
-                <div class="stats-grid">
-                    <article class="stat-card"><span>Transects EPR</span><strong id="stat-epr">—</strong></article>
-                    <article class="stat-card"><span>Transects LRR</span><strong id="stat-lrr">—</strong></article>
-                    <article class="stat-card"><span>Transects combinés</span><strong id="stat-transects">—</strong></article>
-                    <article class="stat-card"><span>EPR moyen</span><strong id="stat-epr-mean">—</strong></article>
-                    <article class="stat-card"><span>LRR moyen</span><strong id="stat-lrr-mean">—</strong></article>
-                </div>
-                <div class="map-tools">
-                    <label for="filter-epr">Filtrer la classe EPR
-                        <select id="filter-epr"><option value="">Toutes les classes</option></select>
-                    </label>
-                    <label for="filter-lrr">Filtrer la classe LRR
-                        <select id="filter-lrr"><option value="">Toutes les classes</option></select>
-                    </label>
-                    <button type="button" id="reset-filters" class="reset-button">Réinitialiser les filtres</button>
-                </div>
-                <div class="chart-panel">
-                    <h3>Répartition des classes de dynamique côtière</h3>
-                    <p class="chart-caption">Nombre de transects par classe, calculé à partir des couches chargées.</p>
-                    <div class="chart-wrap"><canvas id="chart-classes" role="img" aria-label="Graphique comparant les effectifs des classes EPR et LRR"></canvas></div>
-                </div>
-                <div class="transect-search">
-                    <label for="transect-search-input">Rechercher un transect par identifiant</label>
-                    <div class="search-row">
-                        <input id="transect-search-input" type="search" placeholder="Ex. : 125" autocomplete="off">
-                        <button type="button" id="transect-search-button" class="reset-button">Rechercher</button>
-                    </div>
-                    <p id="transect-search-result" class="search-result" aria-live="polite">Saisissez un identifiant pour localiser un transect.</p>
-                </div>
-                <div class="legend-grid">
-                    <div><h4>Légende EPR</h4><ul id="legend-epr" class="dynamic-legend"></ul></div>
-                    <div><h4>Légende LRR</h4><ul id="legend-lrr" class="dynamic-legend"></ul></div>
-                </div>
-            </div>
-
             <section class="timeline-panel" aria-label="Navigation temporelle des traits de côte">
                 <div class="timeline-heading">
                     <div>
@@ -207,6 +167,52 @@
             <p id="map-status" class="map-status">
                 Chargement de la carte...
             </p>
+
+
+            <section class="dashboard-section" aria-label="Tableau de bord et statistiques">
+                <h3 class="subsection-title">Tableau de bord côtier</h3>
+                <p class="section-description">Statistiques, filtres, graphiques et recherche des transects.</p>
+            <div id="dashboard" class="dashboard" aria-live="polite">
+                <div class="dashboard-heading">
+                    <h3>Indicateurs des données chargées</h3>
+                    <span class="dashboard-note">Calculés automatiquement à partir des couches GeoJSON</span>
+                </div>
+                <div class="stats-grid">
+                    <article class="stat-card"><span>Transects EPR</span><strong id="stat-epr">—</strong></article>
+                    <article class="stat-card"><span>Transects LRR</span><strong id="stat-lrr">—</strong></article>
+                    <article class="stat-card"><span>Transects combinés</span><strong id="stat-transects">—</strong></article>
+                    <article class="stat-card"><span>EPR moyen</span><strong id="stat-epr-mean">—</strong></article>
+                    <article class="stat-card"><span>LRR moyen</span><strong id="stat-lrr-mean">—</strong></article>
+                </div>
+                <div class="map-tools">
+                    <label for="filter-epr">Filtrer la classe EPR
+                        <select id="filter-epr"><option value="">Toutes les classes</option></select>
+                    </label>
+                    <label for="filter-lrr">Filtrer la classe LRR
+                        <select id="filter-lrr"><option value="">Toutes les classes</option></select>
+                    </label>
+                    <button type="button" id="reset-filters" class="reset-button">Réinitialiser les filtres</button>
+                </div>
+                <div class="chart-panel">
+                    <h3>Répartition des classes de dynamique côtière</h3>
+                    <p class="chart-caption">Nombre de transects par classe, calculé à partir des couches chargées.</p>
+                    <div class="chart-wrap"><canvas id="chart-classes" role="img" aria-label="Graphique comparant les effectifs des classes EPR et LRR"></canvas></div>
+                </div>
+                <div class="transect-search">
+                    <label for="transect-search-input">Rechercher un transect par identifiant</label>
+                    <div class="search-row">
+                        <input id="transect-search-input" type="search" placeholder="Ex. : 125" autocomplete="off">
+                        <button type="button" id="transect-search-button" class="reset-button">Rechercher</button>
+                    </div>
+                    <p id="transect-search-result" class="search-result" aria-live="polite">Saisissez un identifiant pour localiser un transect.</p>
+                </div>
+                <div class="legend-grid">
+                    <div><h4>Légende EPR</h4><ul id="legend-epr" class="dynamic-legend"></ul></div>
+                    <div><h4>Légende LRR</h4><ul id="legend-lrr" class="dynamic-legend"></ul></div>
+                </div>
+            </div>
+
+            </section>
 
         </section>
 
