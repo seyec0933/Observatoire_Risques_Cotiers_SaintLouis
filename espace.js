@@ -68,11 +68,14 @@ $("upload-button").addEventListener("click",async()=>{
  const files=Array.from($("private-files").files||[]);if(!files.length){status("upload-status","Sélectionnez au moins un fichier.","error");return;}
  const button=$("upload-button");button.disabled=true;let done=0;const errors=[];
  for(const file of files){
-  status("upload-status","Transfert de "+file.name+"…");
-  const {error}=await db.storage.from("observatoire-prive").upload(file.name,file,{upsert:true,contentType:file.type||"application/octet-stream"});
-  if(error)errors.push(file.name+" : "+error.message);else done++;
+  try{
+   status("upload-status","Transfert de "+file.name+" (0 %)…");
+   await window.uploadObservatoireFile(db,file,pct=>status("upload-status","Transfert de "+file.name+" ("+pct+" %)…"));
+   done++;
+  }catch(err){console.error("Échec transfert "+file.name,err);errors.push(file.name+" : "+(err.message||String(err)));}
  }
- status("upload-status",done+" fichier(s) transféré(s). "+errors.join(" | "),errors.length?"error":"success");button.disabled=false;
+ status("upload-status",done+" fichier(s) transféré(s) avec succès."+(errors.length?" Échecs : "+errors.join(" | "):""),errors.length?"error":"success");
+ button.disabled=false;
 });
 $("refresh-users").addEventListener("click",loadAdminData);
 async function loadAdminData(){
