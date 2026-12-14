@@ -57,3 +57,18 @@ grant execute on function public.log_observatoire_action(text,jsonb) to authenti
 -- Les comptes sont invités par l'administrateur via la fonction serveur
 -- supabase/functions/admin-create-user. Ne jamais créer les comptes avec une clé secrète dans le navigateur.
 -- Après invitation, l'Edge Function crée le profil et journalise l'action.
+
+
+-- Crée automatiquement un profil observateur à la création d'un utilisateur Auth.
+-- L'attribution du rôle administrateur reste une opération manuelle et contrôlée.
+create or replace function public.handle_new_observatoire_user()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+ insert into public.profiles(id,full_name,role)
+ values(new.id,coalesce(new.raw_user_meta_data->>'full_name',new.raw_user_meta_data->>'name',''),'observateur')
+ on conflict(id) do nothing;
+ return new;
+end; $$;
+drop trigger if exists on_auth_user_created_observatoire on auth.users;
+create trigger on_auth_user_created_observatoire after insert on auth.users
+for each row execute procedure public.handle_new_observatoire_user();
