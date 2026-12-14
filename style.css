@@ -275,3 +275,72 @@ footer p {
     }
 
 }
+
+
+/* 13. TABLEAU DE BORD ET OUTILS CARTOGRAPHIQUES */
+.dashboard {
+    margin: 22px 0;
+    padding: 20px;
+    background: #f8fafc;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+}
+.dashboard-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+}
+.dashboard-heading h3, .legend-grid h4 { color: #075985; }
+.dashboard-note { color: #64748b; font-size: 12px; }
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+}
+.stat-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    min-width: 0;
+}
+.stat-card span { display: block; color: #64748b; font-size: 12px; }
+.stat-card strong { display: block; color: #0c4a6e; font-size: 21px; margin-top: 5px; overflow-wrap: anywhere; }
+.map-tools {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 18px 0;
+}
+.map-tools label { display: grid; gap: 5px; color: #334155; font-size: 13px; font-weight: 600; }
+.map-tools select, .reset-button {
+    min-height: 38px;
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: white;
+    color: #1e293b;
+}
+.reset-button { cursor: pointer; background: #075985; color: white; border-color: #075985; }
+.reset-button:hover { background: #0c4a6e; }
+.legend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.dynamic-legend { list-style: none; display: grid; gap: 6px; margin-top: 8px; }
+.dynamic-legend li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; }
+.legend-swatch { width: 22px; height: 5px; display: inline-block; border-radius: 3px; flex: 0 0 auto; }
+.leaflet-tooltip { font-size: 12px; }
+.map-status { overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .legend-grid { grid-template-columns: 1fr; }
+    .dashboard { padding: 14px; }
+    .map-tools label, .map-tools select { width: 100%; }
+    .reset-button { width: 100%; }
+}
