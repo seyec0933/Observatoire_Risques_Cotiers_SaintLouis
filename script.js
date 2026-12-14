@@ -190,7 +190,7 @@ async function lireGeoJSONGzip(reponse) {
 }
 
 async function chargerCouche(url, couche, nom, visible = true) {
-    const reponse = await fetch(url, { cache: "no-store" });
+    const reponse = await window.observatoirePrivateFile(url);
 
     if (!reponse.ok) {
         throw new Error(nom + " : impossible de télécharger le fichier (HTTP " + reponse.status + ").");
@@ -347,7 +347,7 @@ async function chargerCoucheNDVI() {
         }
 
         if (etiquette) etiquette.textContent = "Téléchargement du GeoTIFF…";
-        const reponse = await fetch(urlNDVI);
+        const reponse = await window.observatoirePrivateFile(urlNDVI);
         if (!reponse.ok) {
             throw new Error("Téléchargement impossible (HTTP " + reponse.status + ").");
         }
