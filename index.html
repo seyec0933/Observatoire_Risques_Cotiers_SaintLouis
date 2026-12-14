@@ -321,7 +321,24 @@
         </form>
         <button type="button" id="auth-reset" class="auth-reset">Mot de passe oublié ?</button>
         <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
-        <div id="auth-session" hidden><p id="auth-session-text"></p><button type="button" id="auth-logout" class="auth-submit">Se déconnecter</button></div>
+        <div id="auth-session" hidden>
+<p id="auth-session-text"></p>
+<section id="observer-workspace" class="observer-workspace" hidden><h3>Espace observateur</h3><p>Accès réservé aux utilisateurs authentifiés.</p><p id="observer-role-message"></p></section>
+<section id="admin-workspace" class="admin-workspace" hidden>
+<h3>Administration des comptes</h3>
+<form id="admin-create-form" class="admin-create-form">
+<label for="new-user-name">Nom complet</label><input id="new-user-name" required maxlength="120">
+<label for="new-user-email">Adresse e-mail</label><input id="new-user-email" type="email" required>
+<label for="new-user-role">Rôle</label><select id="new-user-role"><option value="observateur">Observateur</option><option value="administrateur">Administrateur</option></select>
+<button type="submit" id="admin-create-submit" class="auth-submit">Inviter / créer le compte</button></form>
+<p id="admin-action-message" class="auth-message" role="status"></p>
+<div class="admin-list-heading"><h4>Comptes enregistrés</h4><button type="button" id="admin-refresh" class="auth-reset">Actualiser</button></div>
+<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Nom</th><th>Rôle</th><th>Identifiant</th><th>Action</th></tr></thead><tbody id="admin-users"></tbody></table></div>
+<h4>Historique des connexions et actions</h4>
+<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Détails</th></tr></thead><tbody id="admin-audit"></tbody></table></div>
+</section>
+<button type="button" id="auth-logout" class="auth-submit">Se déconnecter</button>
+</div>
       </div>
     </div>
 
