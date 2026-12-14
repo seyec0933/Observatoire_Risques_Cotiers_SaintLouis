@@ -201,7 +201,22 @@ const controleCouches = L.control.layers(fonds, couchesThematiques, { collapsed:
 
 /* Raster NDVI 2025 : lecture du GeoTIFF et rendu dans Leaflet */
 let coucheNDVI = null;
+let coucheNDVIClasses = null;
 const urlNDVI = "data/NDVI_Langue_Barbarie_2025_Complet.tif";
+
+function classeNDVI(valeur) {
+    if (valeur < 0.10) return "Végétation très faible ou absente";
+    if (valeur < 0.30) return "Végétation faible";
+    if (valeur < 0.50) return "Végétation modérée";
+    return "Végétation dense";
+}
+
+function couleurClasseNDVI(valeur) {
+    if (valeur < 0.10) return "#d8b365";
+    if (valeur < 0.30) return "#f6e8c3";
+    if (valeur < 0.50) return "#7fcdbb";
+    return "#238b45";
+}
 
 function couleurNDVI(valeur) {
     const stops = [
@@ -264,7 +279,24 @@ async function chargerCoucheNDVI() {
         });
 
         coucheNDVI.addTo(map);
-        controleCouches.addOverlay(coucheNDVI, "NDVI 2025");
+        controleCouches.addOverlay(coucheNDVI, "NDVI continu 2025");
+
+        // Seconde représentation : classes indicatives du couvert végétal.
+        coucheNDVIClasses = new GeoRasterLayer({
+            georaster: georaster,
+            opacity: curseurOpacite ? Number(curseurOpacite.value) / 100 : 0.75,
+            resolution: 256,
+            pixelValuesToColorFn: function (valeurs) {
+                const valeurBrute = valeurs && Number(valeurs[0]);
+                if (!Number.isFinite(valeurBrute) || (noData !== null && noData !== undefined && valeurBrute === noData)) {
+                    return "rgba(0,0,0,0)";
+                }
+                const valeur = valeurBrute / facteurEchelle;
+                if (valeur < -1.05 || valeur > 1.05) return "rgba(0,0,0,0)";
+                return couleurClasseNDVI(valeur);
+            }
+        });
+        controleCouches.addOverlay(coucheNDVIClasses, "NDVI – classes de végétation");
         if (etiquette) {
             etiquette.textContent = "NDVI 2025 chargé" +
                 (Number.isFinite(minimum) && Number.isFinite(maximum)
@@ -276,6 +308,7 @@ async function chargerCoucheNDVI() {
             curseurOpacite.addEventListener("input", function () {
                 const opacite = Number(curseurOpacite.value) / 100;
                 if (coucheNDVI) coucheNDVI.setOpacity(opacite);
+                if (coucheNDVIClasses) coucheNDVIClasses.setOpacity(opacite);
                 if (valeurOpacite) valeurOpacite.textContent = curseurOpacite.value + " %";
             });
         }
