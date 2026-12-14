@@ -53,6 +53,8 @@
         <a href="#risques">Risques côtiers</a>
 
         <a href="#apropos">À propos</a>
+        <button type="button" id="auth-open" class="auth-nav-button">Espace observateur</button>
+        <span id="auth-user-status" class="auth-user-status">Mode public</span>
 
     </nav>
 
@@ -307,11 +309,31 @@
     </footer>
 
 
+    <div id="auth-modal" class="auth-modal" hidden>
+      <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <button type="button" id="auth-close" class="auth-close" aria-label="Fermer">×</button>
+        <h2 id="auth-title">Connexion à l’observatoire</h2>
+        <p>La carte publique reste librement accessible. Connectez-vous pour votre espace professionnel.</p>
+        <form id="auth-form">
+          <label for="auth-email">Adresse e-mail</label><input id="auth-email" type="email" autocomplete="username" required>
+          <label for="auth-password">Mot de passe</label><input id="auth-password" type="password" autocomplete="current-password" required>
+          <button type="submit" id="auth-submit" class="auth-submit">Se connecter</button>
+        </form>
+        <button type="button" id="auth-reset" class="auth-reset">Mot de passe oublié ?</button>
+        <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
+        <div id="auth-session" hidden><p id="auth-session-text"></p><button type="button" id="auth-logout" class="auth-submit">Se déconnecter</button></div>
+      </div>
+    </div>
+
     <!-- Bibliothèque JavaScript Leaflet -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/georaster"></script>
     <script src="https://unpkg.com/georaster-layer-for-leaflet"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth-config.js"></script>
+    <script src="auth.js"></script>
 
     <!-- Code JavaScript du projet -->
     <script src="script.js"></script>
