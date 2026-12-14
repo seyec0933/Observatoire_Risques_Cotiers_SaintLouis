@@ -488,3 +488,23 @@ footer p {
     .ndvi-panel { padding: 14px; }
     .ndvi-labels { font-size: 10px; }
 }
+
+
+/* 17. SYNTHESE NDVI ET DYNAMIQUE COTIERE */
+.synthesis-panel {
+    margin: 16px 0;
+    padding: 18px 20px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+}
+.synthesis-panel h3 { color: #075985; margin-bottom: 7px; }
+.synthesis-panel p { font-size: 13px; color: #475569; margin-bottom: 10px; }
+.synthesis-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.synthesis-legend span { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #334155; }
+.synth-swatch { display: inline-block; width: 18px; height: 13px; border: 1px solid rgba(15,23,42,.2); border-radius: 3px; flex: 0 0 auto; }
+.synthesis-panel .synthesis-note { margin: 12px 0 0; font-size: 11px; color: #64748b; }
+@media (max-width: 600px) {
+    .synthesis-panel { padding: 14px; }
+    .synthesis-legend { grid-template-columns: 1fr; }
+}
