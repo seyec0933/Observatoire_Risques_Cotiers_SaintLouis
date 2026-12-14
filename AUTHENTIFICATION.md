@@ -2,75 +2,61 @@
 
 ## Fonctionnement des accès
 
-- **Visiteur :** accès libre à la carte, aux couches et aux informations publiques.
-- **Observateur connecté :** accès à son espace privé.
-- **Administrateur connecté :** création/invitation des comptes, attribution des rôles et consultation de l'historique.
+- **Visiteur :** accès libre à la carte, aux couches et aux informations publiques, sans compte.
+- **Observateur connecté :** accès à son espace observateur.
+- **Administrateur connecté :** invitation des comptes, attribution des rôles et consultation de l'historique.
 
-La carte publique n'est pas bloquée par la connexion. Les espaces privés ne s'affichent qu'après vérification du rôle dans Supabase.
+La connexion utilise uniquement **Supabase Auth avec adresse e-mail et mot de passe**. Aucun compte Google Cloud ni client OAuth Google n'est nécessaire.
 
-## Connexion Google de l'administrateur principal
+## Mise en service Supabase
 
-Adresse prévue : **seyec0933@gmail.com**.
-
-1. Dans Google Cloud Console, créez un client OAuth de type « Application Web ».
-2. Dans Supabase > Authentication > Providers > Google, activez Google et renseignez le Client ID et le Client Secret.
-3. Dans Google Cloud, ajoutez comme URI de redirection autorisée l'URL de rappel affichée par Supabase (généralement `https://<project-ref>.supabase.co/auth/v1/callback`).
-4. Dans Supabase > Authentication > URL Configuration, ajoutez l'URL GitHub Pages de l'observatoire aux URL autorisées.
-5. Pour la toute première connexion Google, autorisez temporairement les nouvelles inscriptions dans Supabase (Authentication > Settings), puis cliquez sur « Continuer avec Google » et choisissez **seyec0933@gmail.com**. Après avoir attribué le rôle administrateur à ce compte, désactivez les inscriptions publiques. Les comptes suivants devront être invités par un administrateur.
-6. Après la première connexion, le compte est créé comme observateur. Dans Supabase > Authentication > Users, copiez son UUID et exécutez dans SQL Editor :
+1. Vérifier que le projet Supabase est actif.
+2. Dans **Authentication > Providers**, activer le fournisseur **Email**.
+3. Dans **Authentication > URL Configuration**, définir l'URL du site GitHub Pages comme URL du site et ajouter cette même URL aux redirections autorisées.
+4. Dans **Authentication > Settings**, conserver la confirmation d'adresse e-mail si le service d'envoi de courriels est configuré.
+5. Vérifier que le fichier `auth-config.js` contient le Project URL et la clé publique `anon/publishable` du projet. Ne jamais y placer une clé `service_role` ou `sb_secret_`.
+6. Le premier compte administrateur doit être créé depuis **Supabase > Authentication > Users** (ou par une invitation depuis le tableau de bord).
+7. Récupérer l'UUID de ce compte et lui attribuer le rôle administrateur dans SQL Editor :
 
 ```sql
 update public.profiles
 set role = 'administrateur', full_name = 'Administrateur principal'
-where id = 'UUID_DU_COMPTE_GOOGLE'
-  and lower((select email from auth.users where id = public.profiles.id)) = 'seyec0933@gmail.com';
+where id = 'UUID_DU_COMPTE_ADMIN';
 ```
 
-Vérifiez qu'une seule ligne a été modifiée. Ne partagez jamais le Client Secret Google ni la clé `service_role`.
+Remplacer `UUID_DU_COMPTE_ADMIN` par l'UUID réel du compte. Vérifier qu'une seule ligne a été modifiée.
 
-## Mise en service Supabase
+8. Une fois le premier administrateur créé, désactiver les inscriptions publiques si elles ne sont pas nécessaires. Les nouveaux comptes seront invités par l'administrateur.
 
-1. Créer un projet Supabase.
-2. Dans **Authentication > Settings**, autoriser temporairement les nouvelles inscriptions uniquement pour créer le compte Google administrateur initial.
-3. Dans **SQL Editor**, exécuter tout le fichier `supabase/schema.sql`.
-4. Dans **Project Settings > API**, copier le Project URL et la clé publique `anon/publishable`.
-5. Remplacer les valeurs fictives dans `auth-config.js`. Ne jamais y mettre la clé `service_role`.
-6. Dans **Authentication > URL Configuration**, autoriser l'URL GitHub Pages de l'observatoire comme site et URL de redirection.
-7. Créer le premier compte administrateur dans **Authentication > Users** (invitation ou création).
-8. Récupérer son UUID et l'inscrire comme administrateur dans SQL Editor :
-   `update public.profiles set role = 'administrateur', full_name = 'Administrateur principal' where id = 'UUID-ADMIN';`
-9. Désactiver ensuite les inscriptions publiques dans **Authentication > Settings**.
+## Création et gestion des comptes
 
-## Déployer la fonction sécurisée de création de comptes
+La création des comptes depuis l'espace d'administration passe par la fonction serveur `admin-create-user`. Elle vérifie que la personne connectée possède le rôle administrateur avant d'envoyer une invitation.
 
-La création d'utilisateurs nécessite une fonction serveur. La clé secrète Supabase ne doit jamais être intégrée au JavaScript du navigateur.
+La fonction utilise les secrets gérés côté Supabase : `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`. Ces secrets ne doivent jamais être copiés dans GitHub ou dans le JavaScript du navigateur.
 
-Avec Supabase CLI, depuis le dossier local du projet :
-```bash
-supabase login
-supabase link --project-ref VOTRE_PROJECT_REF
-supabase functions deploy admin-create-user
-```
+Depuis **Espace observateur > Administration**, l'administrateur peut :
+- inviter un nouvel utilisateur par e-mail ;
+- choisir le rôle observateur ou administrateur ;
+- modifier le rôle d'un compte existant ;
+- consulter l'historique des connexions et des actions.
 
-La fonction utilise les secrets gérés par Supabase : `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`. Ne les copiez pas dans GitHub ou dans `auth-config.js`.
-
-Depuis **Espace observateur > Administration**, un administrateur peut inviter un utilisateur par e-mail et choisir son rôle. L'utilisateur reçoit un courriel d'invitation pour définir son mot de passe. L'administrateur peut également modifier le rôle d'un compte existant.
+L'utilisateur invité reçoit un courriel pour finaliser la création de son compte et définir son mot de passe.
 
 ## Fonctions présentes
 
-- Connexion par e-mail et mot de passe.
+- Connexion par adresse e-mail et mot de passe.
 - Vérification du profil et du rôle autorisé.
 - Déconnexion.
 - Demande de réinitialisation du mot de passe par e-mail.
-- Invitation/création de comptes par un administrateur via une Edge Function.
+- Invitation de comptes par l'administrateur via une fonction serveur.
 - Changement du rôle observateur/administrateur.
-- Historique des connexions, déconnexions, invitations et changements de rôle (visible par l'administrateur).
+- Historique des connexions, déconnexions, invitations et changements de rôle.
 - Règles RLS sur les profils et le journal d'audit.
 
-## Limites et bonnes pratiques
+## Sécurité et limites
 
-- L'interface privée est conditionnée par le rôle, et les données sensibles doivent aussi être protégées par RLS ou par des fonctions serveur. Masquer un panneau HTML ne constitue pas une protection suffisante.
-- Les couches géographiques actuellement publiques restent consultables par tous, conformément au fonctionnement demandé.
-- Les observations futures devront être stockées dans des tables avec politiques RLS spécifiques.
-- La réinitialisation du mot de passe dépend de la configuration des e-mails Supabase et des URL de redirection.
-- Pour renforcer la sécurité, activer la vérification e-mail, imposer des mots de passe robustes et activer l'authentification multifacteur si nécessaire.
+- La carte et les couches publiques restent consultables sans connexion.
+- Les espaces réservés sont affichés selon le rôle de l'utilisateur. Les données et opérations sensibles doivent également être protégées côté base par les politiques RLS ou par des fonctions serveur.
+- Les courriels d'invitation et de réinitialisation dépendent de la configuration SMTP et des limites d'envoi de Supabase.
+- Les observations futures devront être stockées dans des tables avec des politiques RLS adaptées.
+- Ne jamais partager un mot de passe, un code de vérification, une clé `service_role`, une clé `sb_secret_` ou un secret SMTP.
