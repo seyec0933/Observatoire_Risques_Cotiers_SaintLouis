@@ -1,125 +1,128 @@
-/* Authentification de l'Observatoire avec Supabase.
-   Les visiteurs gardent l'accès public. Seuls les comptes avec un rôle valide entrent.
-*/
+/* Authentification et espaces selon le rôle - Supabase */
 (function () {
-  "use strict";
-  const cfg = window.OBSERVATOIRE_SUPABASE || {};
-  const modal = document.getElementById("auth-modal");
-  const open = document.getElementById("auth-open");
-  const close = document.getElementById("auth-close");
-  const form = document.getElementById("auth-form");
-  const email = document.getElementById("auth-email");
-  const password = document.getElementById("auth-password");
-  const submit = document.getElementById("auth-submit");
-  const reset = document.getElementById("auth-reset");
-  const message = document.getElementById("auth-message");
-  const badge = document.getElementById("auth-user-status");
-  const sessionBox = document.getElementById("auth-session");
-  const sessionText = document.getElementById("auth-session-text");
-  const logout = document.getElementById("auth-logout");
-  let client;
-
-  function say(text, type) {
-    if (!message) return;
-    message.textContent = text || "";
-    message.className = "auth-message " + (type || "");
+"use strict";
+const cfg=window.OBSERVATOIRE_SUPABASE||{};
+const $=id=>document.getElementById(id);
+const modal=$("auth-modal"), open=$("auth-open"), close=$("auth-close");
+const form=$("auth-form"), email=$("auth-email"), password=$("auth-password");
+const submit=$("auth-submit"), reset=$("auth-reset"), message=$("auth-message");
+const badge=$("auth-user-status"), sessionBox=$("auth-session"), sessionText=$("auth-session-text");
+const logout=$("auth-logout");
+let db=null, activeUser=null, activeProfile=null;
+function say(t,kind){if(message){message.textContent=t||"";message.className="auth-message "+(kind||"");}}
+function adminSay(t,kind){const e=$("admin-action-message");if(e){e.textContent=t||"";e.className="auth-message "+(kind||"");}}
+function show(){modal.hidden=false;document.body.style.overflow="hidden";}
+function hide(){modal.hidden=true;document.body.style.overflow="";}
+open?.addEventListener("click",show); close?.addEventListener("click",hide);
+modal?.addEventListener("click",e=>{if(e.target===modal)hide();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal&&!modal.hidden)hide();});
+if(!window.supabase||!cfg.url||!cfg.anonKey||cfg.url.includes("VOTRE-PROJET")||cfg.anonKey.includes("VOTRE-CLE")){
+open?.addEventListener("click",()=>{show();say("Authentification non configurée. La carte publique reste accessible.","error");});
+console.warn("Supabase non configuré.");return;
+}
+db=window.supabase.createClient(cfg.url,cfg.anonKey);
+async function journal(action,details={}){
+ if(!activeUser)return;
+ const {error}=await db.rpc("log_observatoire_action",{p_action:action,p_details:details});
+ if(error)console.warn("Journal d'audit :",error.message);
+}
+function roleUI(role){
+ $("observer-workspace").hidden=role!=="observateur"&&role!=="administrateur";
+ $("admin-workspace").hidden=role!=="administrateur";
+ $("observer-role-message").textContent=role==="administrateur"?"Vous disposez également des droits d’administration.":"Vous pouvez accéder à votre espace observateur.";
+}
+async function loadAdminData(){
+ if(!activeProfile||activeProfile.role!=="administrateur")return;
+ const usersBody=$("admin-users"), auditBody=$("admin-audit");
+ usersBody.replaceChildren(); auditBody.replaceChildren();
+ const {data:profiles,error:pErr}=await db.from("profiles").select("id,full_name,role,created_at").order("created_at",{ascending:false});
+ if(pErr){adminSay("Impossible de charger les comptes : "+pErr.message,"error");return;}
+ for(const p of (profiles||[])){
+  const tr=document.createElement("tr");
+  for(const value of [p.full_name,p.role,p.id.slice(0,8)+"…"]){const td=document.createElement("td");td.textContent=value;tr.appendChild(td);}
+  const td=document.createElement("td");
+  const select=document.createElement("select");
+  for(const [v,label] of [["observateur","Observateur"],["administrateur","Administrateur"]]){
+   const opt=document.createElement("option");opt.value=v;opt.textContent=label;select.appendChild(opt);
   }
-  function show() { modal.hidden = false; document.body.style.overflow = "hidden"; }
-  function hide() { modal.hidden = true; document.body.style.overflow = ""; }
-  open?.addEventListener("click", show);
-  close?.addEventListener("click", hide);
-  modal?.addEventListener("click", e => { if (e.target === modal) hide(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && modal && !modal.hidden) hide(); });
-
-  if (!window.supabase || !cfg.url || !cfg.anonKey ||
-      cfg.url.includes("VOTRE-PROJET") || cfg.anonKey.includes("VOTRE-CLE")) {
-    open?.addEventListener("click", () => {
-      show();
-      say("Authentification non configurée. La carte publique reste disponible. Suivez AUTHENTIFICATION.md pour activer les comptes.", "error");
-    });
-    console.warn("Supabase non configuré : accès public uniquement.");
-    return;
-  }
-
-  client = window.supabase.createClient(cfg.url, cfg.anonKey);
-
-  async function refresh(session) {
-    const user = session?.user;
-    if (!user) {
-      badge.textContent = "Mode public";
-      open.textContent = "Espace observateur";
-      form.hidden = false;
-      reset.hidden = false;
-      sessionBox.hidden = true;
-      delete document.documentElement.dataset.userRole;
-      return;
-    }
-    const { data: profile, error } = await client.from("profiles")
-      .select("full_name, role").eq("id", user.id).maybeSingle();
-    if (error || !profile || !["observateur", "administrateur"].includes(profile.role)) {
-      await client.auth.signOut();
-      badge.textContent = "Mode public";
-      say("Ce compte ne possède pas de rôle autorisé. Contactez l’administrateur.", "error");
-      return;
-    }
-    const roleLabel = profile.role === "administrateur" ? "Administrateur" : "Observateur";
-    const name = profile.full_name || user.email;
-    badge.textContent = roleLabel + " : " + name;
-    open.textContent = "Mon espace";
-    form.hidden = true;
-    reset.hidden = true;
-    sessionBox.hidden = false;
-    sessionText.textContent = "Connecté en tant que " + name + " (" + roleLabel + ").";
-    document.documentElement.dataset.userRole = profile.role;
-    say("Connexion réussie.", "success");
-    show();
-  }
-
-  form?.addEventListener("submit", async event => {
-    event.preventDefault();
-    say("", "");
-    submit.disabled = true;
-    submit.textContent = "Connexion…";
-    const { data, error } = await client.auth.signInWithPassword({
-      email: email.value.trim(), password: password.value
-    });
-    submit.disabled = false;
-    submit.textContent = "Se connecter";
-    if (error) {
-      say("Connexion impossible. Vérifiez votre adresse e-mail et votre mot de passe.", "error");
-      return;
-    }
-    await refresh(data.session);
+  select.value=p.role;select.disabled=p.id===activeUser.id;
+  select.addEventListener("change",async()=>{
+   const {error}=await db.from("profiles").update({role:select.value}).eq("id",p.id);
+   if(error){adminSay("Modification du rôle impossible : "+error.message,"error");select.value=p.role;return;}
+   await journal("role_updated",{target_user_id:p.id,new_role:select.value});
+   adminSay("Rôle mis à jour.","success");loadAdminData();
   });
-
-  reset?.addEventListener("click", async () => {
-    if (!email.value.trim()) {
-      say("Saisissez votre adresse e-mail avant de demander la réinitialisation.", "error");
-      email.focus();
-      return;
-    }
-    const { error } = await client.auth.resetPasswordForEmail(email.value.trim(), {
-      redirectTo: window.location.origin + window.location.pathname
-    });
-    say(error ? "Impossible d’envoyer le lien." : "Si cette adresse correspond à un compte, un lien de réinitialisation sera envoyé.", error ? "error" : "success");
+  td.appendChild(select);tr.appendChild(td);usersBody.appendChild(tr);
+ }
+ const {data:logs,error:lErr}=await db.from("audit_logs").select("created_at,user_id,action,details").order("created_at",{ascending:false}).limit(100);
+ if(lErr){adminSay("Lecture de l'historique impossible : "+lErr.message,"error");return;}
+ for(const log of (logs||[])){
+  const tr=document.createElement("tr");
+  const vals=[new Date(log.created_at).toLocaleString("fr-FR"),(profiles||[]).find(p=>p.id===log.user_id)?.full_name||log.user_id?.slice(0,8)||"Compte supprimé",log.action,JSON.stringify(log.details||{})];
+  vals.forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);});
+  auditBody.appendChild(tr);
+ }
+}
+async function refresh(session){
+ activeUser=session?.user||null;activeProfile=null;
+ if(!activeUser){
+  badge.textContent="Mode public";open.textContent="Espace observateur";
+  form.hidden=false;reset.hidden=false;sessionBox.hidden=true;
+  delete document.documentElement.dataset.userRole;return;
+ }
+ const {data:profile,error}=await db.from("profiles").select("full_name,role").eq("id",activeUser.id).maybeSingle();
+ if(error||!profile||!["observateur","administrateur"].includes(profile.role)){
+  await db.auth.signOut();badge.textContent="Mode public";
+  say("Ce compte ne possède pas de rôle autorisé. Contactez l’administrateur.","error");return;
+ }
+ activeProfile=profile;
+ const label=profile.role==="administrateur"?"Administrateur":"Observateur";
+ badge.textContent=label+" : "+(profile.full_name||activeUser.email);
+ open.textContent="Mon espace";form.hidden=true;reset.hidden=true;sessionBox.hidden=false;
+ sessionText.textContent="Connecté en tant que "+(profile.full_name||activeUser.email)+" ("+label+").";
+ document.documentElement.dataset.userRole=profile.role;roleUI(profile.role);
+ say("Connexion réussie.","success");show();
+ if(profile.role==="administrateur")await loadAdminData();
+}
+form?.addEventListener("submit",async e=>{
+ e.preventDefault();say("");submit.disabled=true;submit.textContent="Connexion…";
+ const {data,error}=await db.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+ submit.disabled=false;submit.textContent="Se connecter";
+ if(error){say("Connexion impossible. Vérifiez vos identifiants.","error");return;}
+ await refresh(data.session);
+ if(activeProfile)await journal("login",{method:"password"});
+});
+reset?.addEventListener("click",async()=>{
+ if(!email.value.trim()){say("Saisissez votre adresse e-mail.","error");email.focus();return;}
+ const {error}=await db.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin+window.location.pathname});
+ if(!error)await journal("password_reset_requested",{});
+ say(error?"Impossible d’envoyer le lien.":"Si cette adresse correspond à un compte, un lien sera envoyé.",error?"error":"success");
+});
+logout?.addEventListener("click",async()=>{
+ await journal("logout",{});
+ const {error}=await db.auth.signOut();
+ if(error){say("La déconnexion a échoué.","error");return;}
+ await refresh(null);password.value="";say("Déconnexion effectuée. La carte reste publique.","success");
+});
+$("admin-refresh")?.addEventListener("click",loadAdminData);
+$("admin-create-form")?.addEventListener("submit",async e=>{
+ e.preventDefault();if(activeProfile?.role!=="administrateur")return;
+ const button=$("admin-create-submit");button.disabled=true;button.textContent="Envoi…";adminSay("");
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  const response=await fetch(cfg.url+"/functions/v1/admin-create-user",{
+   method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":cfg.anonKey},
+   body:JSON.stringify({email:$("new-user-email").value.trim(),full_name:$("new-user-name").value.trim(),role:$("new-user-role").value})
   });
-
-  logout?.addEventListener("click", async () => {
-    const { error } = await client.auth.signOut();
-    if (error) say("La déconnexion a échoué. Réessayez.", "error");
-    else {
-      await refresh(null);
-      password.value = "";
-      say("Déconnexion effectuée. La carte reste accessible au public.", "success");
-    }
-  });
-
-  client.auth.onAuthStateChange((_event, session) => {
-    setTimeout(() => refresh(session), 0);
-  });
-  client.auth.getSession().then(({ data }) => refresh(data.session));
-  window.observatoireAuth = {
-    getClient: () => client,
-    getRole: () => document.documentElement.dataset.userRole || null
-  };
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"Création du compte impossible.");
+  await journal("account_invited",{email:$("new-user-email").value.trim(),role:$("new-user-role").value});
+  adminSay("Invitation envoyée. L’utilisateur devra définir son mot de passe depuis le courriel reçu.","success");
+  e.target.reset();await loadAdminData();
+ }catch(err){adminSay(err.message,"error");}
+ finally{button.disabled=false;button.textContent="Inviter / créer le compte";}
+});
+db.auth.onAuthStateChange((_event,session)=>setTimeout(()=>refresh(session),0));
+db.auth.getSession().then(({data})=>refresh(data.session));
+window.observatoireAuth={getClient:()=>db,getRole:()=>activeProfile?.role||null};
 })();
