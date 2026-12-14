@@ -43,3 +43,28 @@ Le site est hébergé sur GitHub Pages, qui publie les fichiers du dépôt. Le v
 Pour exiger une authentification aussi sur chaque fichier, il faut déplacer les données dans un stockage privé (par exemple un bucket Supabase privé), puis les charger depuis le navigateur après connexion avec la session de l'utilisateur. Cette migration des fichiers n'est pas réalisée par le simple verrouillage de l'interface.
 
 Ne jamais partager un mot de passe, un code de vérification, une clé `service_role`, une clé `sb_secret_` ou un secret SMTP.
+
+
+## Transfert des couches vers le bucket privé
+
+Le bucket privé `observatoire-prive` est créé avec des règles RLS : les observateurs et administrateurs authentifiés peuvent télécharger les couches ; seuls les administrateurs peuvent téléverser, remplacer ou supprimer des fichiers.
+
+Pour effectuer le transfert depuis l'ordinateur qui contient les données :
+
+1. Ouvrir le site GitHub Pages et se connecter avec le compte administrateur.
+2. Cliquer sur **Espace observateur** / **Mon espace**.
+3. Dans **Administration des comptes**, sélectionner les fichiers du dossier local `data`.
+4. Cliquer sur **Transférer les fichiers sélectionnés**.
+5. Vérifier le message de résultat et transférer tous les fichiers listés ci-dessous.
+
+Noms attendus (à conserver exactement) :
+- `Classification_EPR_Langue_Barbarie_WGS84.geojson.gz`
+- `Classification_LRR_Langue_Barbarie_WGS84.geojson.gz`
+- `Vulnerabilite_Langue_Barbarie_2015_2025.geojson`
+- `Transects_EPR_LRR.geojson.gz`
+- `NDVI_Langue_Barbarie_2025_Complet.tif`
+- `Trait_Cote_Langue_Barbarie_2015.geojson` à `Trait_Cote_Langue_Barbarie_2025.geojson`
+
+Le code Leaflet utilise maintenant le téléchargement authentifié Supabase Storage pour ces couches. Le script de carte n'est injecté qu'après validation de la session. À la déconnexion, le navigateur recharge la page pour libérer les données en mémoire.
+
+**Ne supprimez pas les fichiers du dépôt GitHub avant d'avoir transféré les 16 fichiers et vérifié que la carte indique que toutes les couches sont chargées.** Les fichiers déjà présents dans le dépôt public restent téléchargeables directement tant qu'ils n'ont pas été retirés du dépôt.
