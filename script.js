@@ -20,6 +20,9 @@ const map = L.map("map", {
     preferCanvas: true
 });
 
+map.createPane("ndviPane");
+map.getPane("ndviPane").style.zIndex = 350;
+
 const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap contributors",
     maxZoom: 19
@@ -204,6 +207,35 @@ let coucheNDVI = null;
 let coucheNDVIClasses = null;
 const urlNDVI = "data/NDVI_Langue_Barbarie_2025_Complet.tif";
 
+function activerSyntheseNDVIEPR(activer) {
+    if (activer) {
+        if (coucheNDVIClasses && !map.hasLayer(coucheNDVIClasses)) coucheNDVIClasses.addTo(map);
+        if (!map.hasLayer(coucheEPR)) coucheEPR.addTo(map);
+        if (map.hasLayer(coucheNDVI)) map.removeLayer(coucheNDVI);
+    } else {
+        if (coucheNDVIClasses && map.hasLayer(coucheNDVIClasses)) map.removeLayer(coucheNDVIClasses);
+        if (coucheNDVI && !map.hasLayer(coucheNDVI)) coucheNDVI.addTo(map);
+    }
+    const bouton = document.getElementById("btn-synthese-ndvi-epr");
+    const etiquette = document.getElementById("synthesis-status");
+    if (bouton) {
+        bouton.setAttribute("aria-pressed", activer ? "true" : "false");
+        bouton.textContent = activer ? "Désactiver la synthèse EPR + NDVI" : "Afficher la synthèse EPR + NDVI";
+    }
+    if (etiquette) {
+        etiquette.textContent = activer
+            ? "Synthèse active : NDVI classé sous les transects EPR. Réglez l'opacité du NDVI pour comparer les deux informations."
+            : "Mode de synthèse désactivé.";
+    }
+}
+
+const boutonSynthese = document.getElementById("btn-synthese-ndvi-epr");
+if (boutonSynthese) {
+    boutonSynthese.addEventListener("click", () => {
+        activerSyntheseNDVIEPR(boutonSynthese.getAttribute("aria-pressed") !== "true");
+    });
+}
+
 function classeNDVI(valeur) {
     if (valeur < 0.10) return "Végétation très faible ou absente";
     if (valeur < 0.30) return "Végétation faible";
@@ -265,6 +297,7 @@ async function chargerCoucheNDVI() {
 
         coucheNDVI = new GeoRasterLayer({
             georaster: georaster,
+            pane: "ndviPane",
             opacity: curseurOpacite ? Number(curseurOpacite.value) / 100 : 0.75,
             resolution: 256,
             pixelValuesToColorFn: function (valeurs) {
@@ -284,6 +317,7 @@ async function chargerCoucheNDVI() {
         // Seconde représentation : classes indicatives du couvert végétal.
         coucheNDVIClasses = new GeoRasterLayer({
             georaster: georaster,
+            pane: "ndviPane",
             opacity: curseurOpacite ? Number(curseurOpacite.value) / 100 : 0.75,
             resolution: 256,
             pixelValuesToColorFn: function (valeurs) {
