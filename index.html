@@ -188,6 +188,18 @@
                 <input id="ndvi-opacity" type="range" min="0" max="100" value="75" step="5">
             </section>
 
+            <section class="synthesis-panel" aria-label="Lecture croisée du NDVI et de l'érosion">
+                <h3>Lecture croisée : végétation et dynamique du trait de côte</h3>
+                <p>Dans le contrôle des couches, affichez « NDVI – classes de végétation » avec « Classification EPR (m/an) » pour comparer la distribution du couvert végétal aux secteurs de recul ou d'avancée du trait de côte.</p>
+                <div class="synthesis-legend">
+                    <span><i class="synth-swatch" style="background:#d8b365"></i> NDVI &lt; 0,10 : végétation très faible ou absente</span>
+                    <span><i class="synth-swatch" style="background:#f6e8c3"></i> 0,10 à &lt; 0,30 : végétation faible</span>
+                    <span><i class="synth-swatch" style="background:#7fcdbb"></i> 0,30 à &lt; 0,50 : végétation modérée</span>
+                    <span><i class="synth-swatch" style="background:#238b45"></i> ≥ 0,50 : végétation dense</span>
+                </div>
+                <p class="synthesis-note">Ces classes sont des seuils indicatifs d'interprétation du NDVI. La superposition permet une comparaison spatiale visuelle ; elle ne démontre pas, à elle seule, un lien de causalité entre végétation et érosion.</p>
+            </section>
+
             <div id="map"></div>
 
             <p id="map-status" class="map-status">
