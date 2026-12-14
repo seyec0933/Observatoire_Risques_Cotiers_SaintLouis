@@ -8,13 +8,27 @@ const form=$("auth-form"), email=$("auth-email"), password=$("auth-password");
 const signupForm=$("auth-signup-form"), submit=$("auth-submit"), signupSubmit=$("auth-signup-submit");
 const reset=$("auth-reset"), message=$("auth-message"), badge=$("auth-user-status");
 const sessionBox=$("auth-session"), sessionText=$("auth-session-text"), logout=$("auth-logout");
-let db=null, activeUser=null, activeProfile=null, gateReady=false;
+let db=null, activeUser=null, activeProfile=null, gateReady=false, appLoaded=false;
 function say(t,kind){if(message){message.textContent=t||"";message.className="auth-message "+(kind||"");}}
 function adminSay(t,kind){const e=$("admin-action-message");if(e){e.textContent=t||"";e.className="auth-message "+(kind||"");}}
 function show(){modal.hidden=false;document.body.style.overflow="hidden";}
 function hide(){if(!activeUser)return;modal.hidden=true;document.body.style.overflow="";}
 function lockPage(){if(site)site.hidden=true;show();if(close)close.hidden=true;}
-function unlockPage(){if(site)site.hidden=false;if(close)close.hidden=false;hide();}
+function unlockPage(){if(site)site.hidden=false;if(close)close.hidden=false;hide();loadObservatoryApp();}
+function loadObservatoryApp(){
+ if(appLoaded)return;
+ appLoaded=true;
+ window.observatoirePrivateFile=async function(path){
+  if(!activeUser)throw new Error('Connexion requise pour télécharger les données.');
+  const clean=String(path).replace(/^data\\//,'');
+  const result=await db.storage.from('observatoire-prive').download(clean);
+  if(result.error)throw new Error('Fichier privé '+clean+' : '+result.error.message);
+  return new Response(result.data);
+ };
+ const app=document.createElement('script');app.src='script.js';app.defer=true;
+ app.onerror=()=>say('Impossible de charger l’application cartographique.','error');
+ document.body.appendChild(app);
+}
 open?.addEventListener("click",show);
 close?.addEventListener("click",hide);
 modal?.addEventListener("click",e=>{if(e.target===modal&&activeUser)hide();});
