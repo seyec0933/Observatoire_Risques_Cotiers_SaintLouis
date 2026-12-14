@@ -55,15 +55,18 @@ function installPrivateUploadPanel(){
  $('private-upload-button').addEventListener('click',async()=>{
   if(activeProfile?.role!=='administrateur')return;
   const files=Array.from($('private-data-files').files||[]),status=$('private-upload-status'),button=$('private-upload-button');
-  if(!files.length){status.textContent='Sélectionnez les fichiers à transférer.';return;}
+  if(!files.length){status.textContent='Sélectionnez les fichiers à transférer.';status.className='auth-message error';return;}
   button.disabled=true;let done=0;const errors=[];
   for(const file of files){
-   status.textContent='Transfert de '+file.name+'…';
-   const result=await db.storage.from('observatoire-prive').upload(file.name,file,{upsert:true,contentType:file.type||'application/octet-stream'});
-   if(result.error)errors.push(file.name+' : '+result.error.message);else done++;
+   try{
+    status.textContent='Transfert de '+file.name+' (0 %)…';
+    await window.uploadObservatoireFile(db,file,pct=>{status.textContent='Transfert de '+file.name+' ('+pct+' %)…';});
+    done++;
+   }catch(err){console.error('Échec transfert '+file.name,err);errors.push(file.name+' : '+(err.message||String(err)));}
   }
-  status.textContent=done+' fichier(s) transféré(s). '+errors.join(' | ');
-  status.className='auth-message '+(errors.length?'error':'success');button.disabled=false;
+  status.textContent=done+' fichier(s) transféré(s) avec succès.'+(errors.length?' Échecs : '+errors.join(' | '):'');
+  status.className='auth-message '+(errors.length?'error':'success');
+  button.disabled=false;
  });
 }
 async function loadAdminData(){
