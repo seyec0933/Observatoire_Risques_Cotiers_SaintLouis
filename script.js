@@ -232,6 +232,42 @@ const couchesThematiques = {
 
 const controleCouches = L.control.layers(fonds, couchesThematiques, { collapsed: false }).addTo(map);
 
+/* Contrôle d'opacité des fonds OpenStreetMap et satellite */
+const controleOpacite = L.control({ position: "topright" });
+
+controleOpacite.onAdd = function () {
+    const conteneur = L.DomUtil.create("div", "leaflet-control controle-opacite-fond");
+    conteneur.style.cssText = [
+        "background:#fff",
+        "padding:9px 11px",
+        "border-radius:5px",
+        "box-shadow:0 1px 5px rgba(0,0,0,.35)",
+        "min-width:170px",
+        "font:12px/1.4 Arial,sans-serif"
+    ].join(";");
+
+    conteneur.innerHTML =
+        '<label for="opacite-fond" style="display:block;font-weight:600;margin-bottom:5px;">Opacité du fond : <span id="valeur-opacite-fond">100%</span></label>' +
+        '<input id="opacite-fond" type="range" min="0" max="100" value="100" step="5" style="width:100%;cursor:pointer;">';
+
+    L.DomEvent.disableClickPropagation(conteneur);
+    L.DomEvent.disableScrollPropagation(conteneur);
+
+    const curseur = conteneur.querySelector("#opacite-fond");
+    const valeur = conteneur.querySelector("#valeur-opacite-fond");
+
+    L.DomEvent.on(curseur, "input", function () {
+        const opacite = Number(curseur.value) / 100;
+        osm.setOpacity(opacite);
+        satellite.setOpacity(opacite);
+        valeur.textContent = curseur.value + "%";
+    });
+
+    return conteneur;
+};
+
+controleOpacite.addTo(map);
+
 
 /* Raster NDVI 2025 : lecture du GeoTIFF et rendu dans Leaflet */
 let coucheNDVI = null;
