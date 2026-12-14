@@ -84,7 +84,6 @@ async function refresh(session){
  say("Connexion réussie.","success");show();
  if(profile.role==="administrateur")await loadAdminData();
 }
-$("auth-google")?.addEventListener("click",async()=>{say("Redirection vers Google…");const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname,queryParams:{prompt:"select_account"}}});if(error)say("Connexion Google impossible : "+error.message,"error");});
 form?.addEventListener("submit",async e=>{
  e.preventDefault();say("");submit.disabled=true;submit.textContent="Connexion…";
  const {data,error}=await db.auth.signInWithPassword({email:email.value.trim(),password:password.value});
@@ -95,7 +94,6 @@ form?.addEventListener("submit",async e=>{
 reset?.addEventListener("click",async()=>{
  if(!email.value.trim()){say("Saisissez votre adresse e-mail.","error");email.focus();return;}
  const {error}=await db.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin+window.location.pathname});
- if(!error)await journal("password_reset_requested",{});
  say(error?"Impossible d’envoyer le lien.":"Si cette adresse correspond à un compte, un lien sera envoyé.",error?"error":"success");
 });
 logout?.addEventListener("click",async()=>{
@@ -124,7 +122,7 @@ $("admin-create-form")?.addEventListener("submit",async e=>{
 });
 db.auth.onAuthStateChange((event,session)=>setTimeout(async()=>{
  await refresh(session);
- if(event==="SIGNED_IN"&&activeProfile)await journal("login",{method:"auth"});
+ if(event==="SIGNED_IN"&&activeProfile)await journal("login",{method:"email_password"});
 },0));
 db.auth.getSession().then(({data})=>refresh(data.session));
 window.observatoireAuth={getClient:()=>db,getRole:()=>activeProfile?.role||null};
