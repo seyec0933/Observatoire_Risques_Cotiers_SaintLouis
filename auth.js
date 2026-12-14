@@ -91,7 +91,6 @@ form?.addEventListener("submit",async e=>{
  submit.disabled=false;submit.textContent="Se connecter";
  if(error){say("Connexion impossible. Vérifiez vos identifiants.","error");return;}
  await refresh(data.session);
- if(activeProfile)await journal("login",{method:"password"});
 });
 reset?.addEventListener("click",async()=>{
  if(!email.value.trim()){say("Saisissez votre adresse e-mail.","error");email.focus();return;}
@@ -123,7 +122,10 @@ $("admin-create-form")?.addEventListener("submit",async e=>{
  }catch(err){adminSay(err.message,"error");}
  finally{button.disabled=false;button.textContent="Inviter / créer le compte";}
 });
-db.auth.onAuthStateChange((_event,session)=>setTimeout(()=>refresh(session),0));
+db.auth.onAuthStateChange((event,session)=>setTimeout(async()=>{
+ await refresh(session);
+ if(event==="SIGNED_IN"&&activeProfile)await journal("login",{method:"auth"});
+},0));
 db.auth.getSession().then(({data})=>refresh(data.session));
 window.observatoireAuth={getClient:()=>db,getRole:()=>activeProfile?.role||null};
 })();
