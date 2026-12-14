@@ -36,11 +36,11 @@ $("login-form").addEventListener("submit",async e=>{
 $("signup-form").addEventListener("submit",async e=>{
  e.preventDefault();status("auth-status","Création du compte…");
  const button=$("signup-button");button.disabled=true;
- const {data,error}=await db.auth.signUp({email:$("signup-email").value.trim(),password:$("signup-password").value,options:{data:{full_name:$("signup-name").value.trim()}}});
+ const {data,error}=await db.auth.signUp({email:$("signup-email").value.trim(),password:$("signup-password").value,options:{data:{full_name:$("signup-name").value.trim()},emailRedirectTo:window.location.origin+"/mon-espace.html"}});
  button.disabled=false;
- if(error){status("auth-status","Création impossible : "+error.message,"error");return;}
- if(data.session){await refresh(data.session);status("auth-status","Compte créé avec succès.","success");}
- else status("auth-status","Demande enregistrée. Consultez votre e-mail pour confirmer l’adresse avant de vous connecter.","success");
+ if(error){let msg=error.message||"Erreur inconnue";if(/already registered|already exists|user already/i.test(msg))msg="Cette adresse e-mail possède déjà un compte. Connectez-vous ou utilisez « Mot de passe oublié ». ";else if(/password/i.test(msg))msg="Le mot de passe ne respecte pas les exigences de sécurité.";else if(/rate limit/i.test(msg))msg="Trop de demandes ont été effectuées. Réessayez plus tard.";status("auth-status","Création impossible : "+msg,"error");return;}
+ if(data.session){await refresh(data.session);status("auth-status","Compte observateur créé et connecté.","success");}
+ else status("auth-status","Compte enregistré. Ouvrez le message de confirmation reçu par e-mail. Le lien vous ramènera automatiquement sur cette page pour terminer l’inscription.","success");
 });
 $("forgot-button").addEventListener("click",async()=>{
  const email=$("login-email").value.trim();if(!email){status("auth-status","Saisissez d’abord votre adresse e-mail dans le formulaire de connexion.","error");return;}
