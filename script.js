@@ -336,90 +336,133 @@ function couleurNDVI(valeur) {
     return "rgb(" + rgb.join(",") + ")";
 }
 
+const couchesRastersPrivees = {};
+const opaciteRaster = () => {
+    const curseur = document.getElementById("ndvi-opacity");
+    return curseur ? Number(curseur.value) / 100 : 0.75;
+};
+
+function couleurEvolutionNDVI(v) {
+    if (v <= -0.30) return "#a50026";
+    if (v <= -0.15) return "#f46d43";
+    if (v < -0.05) return "#fdae61";
+    if (v < 0.05) return "#ffffbf";
+    if (v < 0.15) return "#a6d96a";
+    if (v < 0.30) return "#66bd63";
+    return "#006837";
+}
+
+async function chargerRasterPrive(nomFichier, nomCouche, type) {
+    if (typeof parseGeoraster !== "function" || typeof GeoRasterLayer === "undefined") {
+        throw new Error("Les bibliothèques GeoTIFF ne sont pas disponibles.");
+    }
+    const response = await window.observatoirePrivateFile(nomFichier);
+    if (!response.ok) throw new Error(nomFichier + " : HTTP " + response.status);
+    const raster = await parseGeoraster(await response.arrayBuffer());
+    if (!raster || !raster.values || !raster.values.length) {
+        throw new Error(nomFichier + " : raster vide ou illisible.");
+    }
+    const noData = raster.noDataValue;
+    const max = Number(raster.maxs && raster.maxs[0]);
+    const min = Number(raster.mins && raster.mins[0]);
+    const scale = type === "ndvi" && Number.isFinite(max) && Math.abs(max) > 1.5 ? 10000 : 1;
+
+    const layer = new GeoRasterLayer({
+        georaster: raster,
+        pane: "ndviPane",
+        opacity: opaciteRaster(),
+        resolution: 256,
+        pixelValuesToColorFn: function(values) {
+            const raw = values && Number(values[0]);
+            if (!Number.isFinite(raw) || (noData !== null && noData !== undefined && raw === noData)) {
+                return "rgba(0,0,0,0)";
+            }
+            const value = raw / scale;
+            if (type === "ndvi") {
+                if (value < -1.05 || value > 1.05) return "rgba(0,0,0,0)";
+                return couleurNDVI(value);
+            }
+            if (type === "vegetation") {
+                const classes = {
+                    0: "#d9d9d9", 1: "#d8b365", 2: "#f6e8c3",
+                    3: "#7fcdbb", 4: "#238b45"
+                };
+                return classes[Math.round(raw)] || couleurClasseNDVI(value);
+            }
+            if (type === "evolution") {
+                return couleurEvolutionNDVI(value);
+            }
+            return "#238b45";
+        }
+    });
+    couchesRastersPrive[nomCouche] = layer;
+    controleCouches.addOverlay(layer, nomCouche);
+    console.log(nomCouche + " chargé", {min, max, raster});
+    return {layer, min, max};
+}
+
 async function chargerCoucheNDVI() {
     const etiquette = document.getElementById("ndvi-status");
-    const curseurOpacite = document.getElementById("ndvi-opacity");
-    const valeurOpacite = document.getElementById("ndvi-opacity-value");
-
     try {
-        if (typeof parseGeoraster !== "function" || typeof GeoRasterLayer === "undefined") {
-            throw new Error("Les bibliothèques de lecture GeoTIFF ne sont pas disponibles.");
-        }
+        if (etiquette) etiquette.textContent = "Chargement des rasters NDVI privés…";
+        const jobs = [
+            ["NDVI_Langue_Barbarie_2015_20m.tif", "NDVI continu 2015", "ndvi"],
+            ["NDVI_Langue_Barbarie_2025_20m.tif", "NDVI continu 2025 (20 m)", "ndvi"],
+            ["Evolution_NDVI_2015_2025 (1).tif", "Évolution ΔNDVI 2015–2025", "evolution"],
+            ["Classification_Evolution_Vegetation.tif", "Classification évolution végétation", "vegetation"]
+        ];
+        const results = await Promise.allSettled(jobs.map(([file,label,type]) =>
+            chargerRasterPrive(file,label,type)
+        ));
 
-        if (etiquette) etiquette.textContent = "Téléchargement du GeoTIFF…";
-        const reponse = await window.observatoirePrivateFile(urlNDVI);
-        if (!reponse.ok) {
-            throw new Error("Téléchargement impossible (HTTP " + reponse.status + ").");
-        }
-
-        const georaster = await parseGeoraster(await reponse.arrayBuffer());
-        if (!georaster || !georaster.values || !georaster.values.length) {
-            throw new Error("Le GeoTIFF ne contient pas de bande raster exploitable.");
-        }
-
-        const noData = georaster.noDataValue;
-        const minimum = georaster.mins && Number(georaster.mins[0]);
-        const maximum = georaster.maxs && Number(georaster.maxs[0]);
-        const facteurEchelle = Number.isFinite(maximum) && Math.abs(maximum) > 1.5 ? 10000 : 1;
-
-        coucheNDVI = new GeoRasterLayer({
-            georaster: georaster,
-            pane: "ndviPane",
-            opacity: curseurOpacite ? Number(curseurOpacite.value) / 100 : 0.75,
-            resolution: 256,
-            pixelValuesToColorFn: function (valeurs) {
-                const valeurBrute = valeurs && Number(valeurs[0]);
-                if (!Number.isFinite(valeurBrute) || (noData !== null && noData !== undefined && valeurBrute === noData)) {
-                    return "rgba(0,0,0,0)";
+        const failures = [];
+        results.forEach((result,index) => {
+            if (result.status === "fulfilled") {
+                const [file,label] = jobs[index];
+                if (file === "NDVI_Langue_Barbarie_2025_20m.tif") {
+                    coucheNDVI = result.value.layer;
+                    coucheNDVI.addTo(map);
                 }
-                const valeur = valeurBrute / facteurEchelle;
-                if (valeur < -1.05 || valeur > 1.05) return "rgba(0,0,0,0)";
-                return couleurNDVI(valeur);
+                if (file === "Classification_Evolution_Vegetation.tif") {
+                    coucheNDVIClasses = result.value.layer;
+                }
+            } else {
+                failures.push(jobs[index][1] + " : " + result.reason.message);
+                console.error("Échec raster " + jobs[index][1], result.reason);
             }
         });
 
-        coucheNDVI.addTo(map);
-        controleCouches.addOverlay(coucheNDVI, "NDVI continu 2025");
-
-        // Seconde représentation : classes indicatives du couvert végétal.
-        coucheNDVIClasses = new GeoRasterLayer({
-            georaster: georaster,
-            pane: "ndviPane",
-            opacity: curseurOpacite ? Number(curseurOpacite.value) / 100 : 0.75,
-            resolution: 256,
-            pixelValuesToColorFn: function (valeurs) {
-                const valeurBrute = valeurs && Number(valeurs[0]);
-                if (!Number.isFinite(valeurBrute) || (noData !== null && noData !== undefined && valeurBrute === noData)) {
-                    return "rgba(0,0,0,0)";
-                }
-                const valeur = valeurBrute / facteurEchelle;
-                if (valeur < -1.05 || valeur > 1.05) return "rgba(0,0,0,0)";
-                return couleurClasseNDVI(valeur);
-            }
-        });
-        controleCouches.addOverlay(coucheNDVIClasses, "NDVI – classes de végétation");
-        if (etiquette) {
-            etiquette.textContent = "NDVI 2025 chargé" +
-                (Number.isFinite(minimum) && Number.isFinite(maximum)
-                    ? " (valeurs raster : " + minimum.toFixed(3) + " à " + maximum.toFixed(3) + ")"
-                    : "");
+        // Le NDVI complet reste disponible en couche distincte si l'utilisateur souhaite le comparer.
+        try {
+            const full = await chargerRasterPrive(
+                "NDVI_Langue_Barbarie_2025_Complet.tif",
+                "NDVI 2025 complet",
+                "ndvi"
+            );
+            couchesRastersPrivees["NDVI 2025 complet"] = full.layer;
+        } catch (error) {
+            failures.push("NDVI 2025 complet : " + error.message);
         }
 
-        if (curseurOpacite) {
-            curseurOpacite.addEventListener("input", function () {
-                const opacite = Number(curseurOpacite.value) / 100;
-                if (coucheNDVI) coucheNDVI.setOpacity(opacite);
-                if (coucheNDVIClasses) coucheNDVIClasses.setOpacity(opacite);
-                if (valeurOpacite) valeurOpacite.textContent = curseurOpacite.value + " %";
+        const slider = document.getElementById("ndvi-opacity");
+        const output = document.getElementById("ndvi-opacity-value");
+        if (slider && !slider.dataset.rasterBound) {
+            slider.dataset.rasterBound = "1";
+            slider.addEventListener("input", () => {
+                const opacity = opaciteRaster();
+                Object.values(couchesRastersPrivees).forEach(layer => layer.setOpacity(opacity));
+                if (output) output.textContent = slider.value + " %";
             });
         }
-
-        console.log("NDVI 2025 chargé.", georaster);
-        return true;
-    } catch (erreur) {
-        console.error("Erreur de chargement du NDVI :", erreur);
-        if (etiquette) etiquette.textContent = "NDVI indisponible : " + erreur.message;
-        throw erreur;
+        if (etiquette) {
+            etiquette.textContent = failures.length
+                ? "Rasters chargés partiellement. " + failures.join(" | ")
+                : "NDVI 2015, NDVI 2025, ΔNDVI et classification végétale chargés.";
+        }
+        return results;
+    } catch (error) {
+        if (etiquette) etiquette.textContent = "Erreur NDVI : " + error.message;
+        throw error;
     }
 }
 
@@ -704,43 +747,39 @@ if (resetFilters) resetFilters.addEventListener("click", () => {
 });
 
 async function demarrerChargement() {
-    if (status) status.textContent = "Chargement des données géographiques…";
-
-    // Fichiers présents dans le bucket privé observatoire-prive.
-    // EPR, vulnérabilité et transects combinés ne sont pas encore transférés.
-    const chargements = [
-        chargerCouche("Classification_LRR_Langue_Barbarie.geojson", coucheLRR, "Classification LRR"),
-        chargerCoucheNDVI()
+    if (status) status.textContent = "Chargement des données géographiques privées…";
+    const tasks = [
+        {name:"Classification LRR", run:() => chargerCouche("Classification_LRR_Langue_Barbarie.geojson", coucheLRR, "Classification LRR")},
+        {name:"Rasters NDVI et végétation", run:() => chargerCoucheNDVI()}
     ];
-    const noms = ["LRR", "NDVI 2025"];
-
-    for (let annee = 2015; annee <= 2025; annee++) {
-        const url = "Trait_Cote_Langue_Barbarie_" + annee + ".geojson";
-        chargements.push(
-            chargerCouche(url, couchesTraitsCote[annee], "Trait de côte " + annee, annee === 2025)
-        );
-        noms.push("Trait de côte " + annee);
+    for (let year=2015; year<=2025; year++) {
+        tasks.push({
+            name:"Trait de côte "+year,
+            run:() => chargerCouche(
+                "Trait_Cote_Langue_Barbarie_"+year+".geojson",
+                couchesTraitsCote[year],
+                "Trait de côte "+year,
+                year===2025
+            )
+        });
     }
-    const lignes = [];
 
-    resultats.forEach((resultat, index) => {
-        if (resultat.status === "fulfilled") {
-            lignes.push(noms[index] + (noms[index] === "NDVI 2025" ? " : raster chargé" : " : " + resultat.value + " entités chargées"));
-        } else {
-            console.error("Erreur " + noms[index] + " :", resultat.reason);
-            lignes.push(noms[index] + " : ERREUR (" + resultat.reason.message + ")");
+    const results = await Promise.allSettled(tasks.map(task => task.run()));
+    const lines = results.map((result,index) => {
+        if (result.status === "fulfilled") {
+            return tasks[index].name + " : chargé";
         }
+        console.error("Erreur "+tasks[index].name, result.reason);
+        return tasks[index].name + " : échec ("+(result.reason?.message || result.reason)+")";
     });
 
     actualiserTableauDeBord();
     afficherAnneeTraitCote(curseurAnnee ? curseurAnnee.value : 2025);
-
-    const nbReussites = resultats.filter(r => r.status === "fulfilled").length;
-
+    const successes = results.filter(r => r.status === "fulfilled").length;
     if (status) {
-        status.textContent = nbReussites === chargements.length
-            ? "Données disponibles chargées depuis le stockage privé. EPR, vulnérabilité et transects combinés ne sont pas encore présents dans le bucket. " + lignes.join(" | ") + "."
-            : "Chargement partiel des données privées. " + lignes.join(" | ");
+        status.textContent = successes === tasks.length
+            ? "Couches disponibles chargées depuis le stockage privé. Les couches EPR, transects combinés et vulnérabilité restent à transférer. "+lines.join(" | ")
+            : "Chargement partiel des données privées. "+lines.join(" | ");
     }
 }
 
